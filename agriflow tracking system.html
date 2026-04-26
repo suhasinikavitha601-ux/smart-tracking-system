@@ -1,0 +1,2547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>AgriFlow AI – Predictive Smart Supply Chain Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=Clash+Display:wght@400;500;600;700&family=Satoshi:wght@300;400;500;700&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root {
+  --forest: #0a2318;
+  --emerald: #0f6e48;
+  --jade: #1a9e6e;
+  --mint: #4dcfa0;
+  --sage: #a8e6cf;
+  --cream: #f5f2eb;
+  --parchment: #ede9df;
+  --amber: #e8a130;
+  --sunset: #e85c30;
+  --gold: #c9920d;
+  --sky: #1a7fd4;
+  --ink: #0d1c12;
+  --text: #1a3026;
+  --muted: #4a6b56;
+  --light: #8ab09a;
+  --border: rgba(26,158,110,.15);
+  --card-bg: #ffffff;
+  --surface: #f9faf8;
+  --header-h: 68px;
+  --nav-w: 240px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Satoshi', system-ui, sans-serif;
+  background: var(--surface);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ========== SCROLLBAR ========== */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--sage); border-radius: 99px; }
+
+/* ========== LOADING SCREEN ========== */
+#splash {
+  position: fixed; inset: 0; z-index: 9999;
+  background: var(--forest);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 20px;
+  transition: opacity .5s ease, visibility .5s;
+}
+#splash.gone { opacity: 0; visibility: hidden; pointer-events: none; }
+.splash-logo {
+  width: 80px; height: 80px;
+  background: var(--jade);
+  border-radius: 24px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 40px;
+  animation: breathe 2s ease-in-out infinite;
+}
+@keyframes breathe {
+  0%,100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+}
+.splash-title {
+  font-family: 'Clash Display', sans-serif;
+  font-size: 28px; font-weight: 700;
+  color: #fff;
+  letter-spacing: -.5px;
+}
+.splash-title span { color: var(--mint); }
+.splash-sub { font-size: 14px; color: rgba(255,255,255,.5); letter-spacing: 1px; text-transform: uppercase; }
+.splash-bar { width: 200px; height: 3px; background: rgba(255,255,255,.1); border-radius: 99px; overflow: hidden; }
+.splash-fill { height: 100%; background: var(--jade); border-radius: 99px; animation: fill 2s ease-out forwards; }
+@keyframes fill { from { width: 0; } to { width: 100%; } }
+
+/* ========== HEADER ========== */
+header {
+  position: fixed; top: 0; left: 0; right: 0; height: var(--header-h);
+  background: rgba(245,242,235,.96); backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; padding: 0 24px;
+  z-index: 100; gap: 16px;
+}
+.h-brand { display: flex; align-items: center; gap: 10px; width: var(--nav-w); }
+.h-logo {
+  width: 40px; height: 40px; background: var(--jade);
+  border-radius: 12px; display: flex; align-items: center; justify-content: center;
+  font-size: 22px; flex-shrink: 0;
+}
+.h-name { font-family: 'Clash Display', sans-serif; font-size: 18px; font-weight: 700; color: var(--ink); }
+.h-name em { color: var(--jade); font-style: normal; }
+.h-search {
+  flex: 1; max-width: 400px;
+  background: var(--parchment); border: 1px solid var(--border);
+  border-radius: 10px; padding: 8px 14px; display: flex; align-items: center; gap: 8px;
+}
+.h-search input { background: none; border: none; outline: none; font-family: inherit; font-size: 14px; color: var(--text); width: 100%; }
+.h-search input::placeholder { color: var(--light); }
+.h-right { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+.h-weather {
+  display: flex; align-items: center; gap: 6px;
+  background: var(--parchment); border: 1px solid var(--border);
+  border-radius: 8px; padding: 6px 12px; font-size: 13px;
+}
+.h-weather .temp { font-weight: 600; color: var(--amber); }
+.h-notif {
+  width: 36px; height: 36px; border-radius: 9px;
+  background: var(--parchment); border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; position: relative; font-size: 18px;
+}
+.notif-dot { position: absolute; top: 6px; right: 6px; width: 7px; height: 7px; background: var(--sunset); border-radius: 50%; border: 2px solid var(--cream); }
+.h-user { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.h-avatar { width: 36px; height: 36px; background: var(--jade); border-radius: 9px; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 600; font-size: 14px; }
+.h-uname { font-size: 14px; font-weight: 500; }
+
+/* ========== SIDEBAR ========== */
+aside {
+  position: fixed; top: var(--header-h); left: 0; bottom: 0;
+  width: var(--nav-w); background: var(--cream);
+  border-right: 1px solid var(--border);
+  padding: 20px 0; overflow-y: auto;
+  z-index: 90;
+  transition: transform .3s ease;
+}
+.nav-section { padding: 0 12px 8px; }
+.nav-label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 1.2px; color: var(--light); padding: 0 8px 8px; display: block; }
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 10px; border-radius: 9px;
+  cursor: pointer; font-size: 14px; font-weight: 500;
+  color: var(--muted); transition: all .18s;
+  border: none; background: none; width: 100%; text-align: left;
+}
+.nav-item:hover { background: rgba(26,158,110,.08); color: var(--jade); }
+.nav-item.active { background: var(--jade); color: #fff; }
+.nav-icon { font-size: 16px; width: 20px; text-align: center; flex-shrink: 0; }
+.nav-badge { margin-left: auto; background: var(--sunset); color: #fff; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 99px; }
+.nav-item.active .nav-badge { background: rgba(255,255,255,.3); }
+.nav-divider { height: 1px; background: var(--border); margin: 10px 12px; }
+
+/* ========== MAIN CONTENT ========== */
+main {
+  margin-left: var(--nav-w);
+  padding-top: var(--header-h);
+  min-height: 100vh;
+}
+.page { display: none; padding: 28px 28px 80px; animation: fadeIn .3s ease; }
+.page.active { display: block; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* ========== PAGE HEADER ========== */
+.page-header { margin-bottom: 24px; }
+.page-title { font-family: 'Clash Display', sans-serif; font-size: 26px; font-weight: 700; color: var(--ink); letter-spacing: -.3px; }
+.page-sub { font-size: 14px; color: var(--muted); margin-top: 4px; }
+.page-actions { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+.btn { display: inline-flex; align-items: center; gap: 7px; padding: 9px 18px; border-radius: 9px; font-family: inherit; font-size: 14px; font-weight: 500; cursor: pointer; border: none; transition: all .18s; }
+.btn-primary { background: var(--jade); color: #fff; }
+.btn-primary:hover { background: var(--emerald); }
+.btn-secondary { background: var(--parchment); color: var(--text); border: 1px solid var(--border); }
+.btn-secondary:hover { background: var(--cream); }
+.btn-danger { background: #fef2f0; color: var(--sunset); border: 1px solid rgba(232,92,48,.2); }
+.btn-amber { background: #fef8ec; color: var(--gold); border: 1px solid rgba(232,161,48,.2); }
+
+/* ========== GRID LAYOUTS ========== */
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.grid-auto { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+@media (max-width: 1200px) { .grid-4 { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 900px) { .grid-3 { grid-template-columns: 1fr 1fr; } aside { transform: translateX(-100%); } main { margin-left: 0; } }
+@media (max-width: 600px) { .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+
+/* ========== CARDS ========== */
+.card {
+  background: var(--card-bg); border: 1px solid var(--border);
+  border-radius: 14px; overflow: hidden;
+}
+.card-header { padding: 18px 20px 0; display: flex; align-items: flex-start; justify-content: space-between; }
+.card-title { font-size: 14px; font-weight: 600; color: var(--muted); }
+.card-body { padding: 14px 20px 20px; }
+
+/* ========== STAT CARDS ========== */
+.stat-card {
+  background: var(--card-bg); border: 1px solid var(--border);
+  border-radius: 14px; padding: 20px;
+  position: relative; overflow: hidden;
+}
+.stat-card::after {
+  content: ''; position: absolute;
+  bottom: -20px; right: -20px;
+  width: 80px; height: 80px;
+  background: currentColor;
+  opacity: .04; border-radius: 50%;
+}
+.stat-icon { font-size: 24px; margin-bottom: 12px; }
+.stat-label { font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: .8px; color: var(--light); }
+.stat-val { font-family: 'Clash Display', sans-serif; font-size: 28px; font-weight: 700; color: var(--ink); margin: 4px 0 6px; }
+.stat-trend { font-size: 12px; display: flex; align-items: center; gap: 4px; }
+.stat-up { color: #16a96e; }
+.stat-down { color: var(--sunset); }
+.stat-neutral { color: var(--muted); }
+
+/* ========== AI DECISION ENGINE ========== */
+.ai-engine {
+  background: linear-gradient(135deg, var(--forest) 0%, #0d3d25 100%);
+  border-radius: 16px; padding: 28px; color: #fff;
+  position: relative; overflow: hidden; margin-bottom: 24px;
+}
+.ai-engine::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: repeating-linear-gradient(45deg, transparent, transparent 30px, rgba(26,158,110,.04) 30px, rgba(26,158,110,.04) 31px);
+}
+.ai-engine-inner { position: relative; z-index: 2; }
+.ai-engine-top { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; }
+.ai-pulse {
+  width: 48px; height: 48px; background: var(--jade);
+  border-radius: 14px; display: flex; align-items: center; justify-content: center;
+  font-size: 26px; flex-shrink: 0;
+  box-shadow: 0 0 0 0 rgba(29,158,110,.5);
+  animation: aipulse 2.5s infinite;
+}
+@keyframes aipulse {
+  0% { box-shadow: 0 0 0 0 rgba(77,207,160,.5); }
+  70% { box-shadow: 0 0 0 14px rgba(77,207,160,0); }
+  100% { box-shadow: 0 0 0 0 rgba(77,207,160,0); }
+}
+.ai-engine-title { font-family: 'Clash Display', sans-serif; font-size: 22px; font-weight: 700; }
+.ai-engine-sub { font-size: 13px; color: rgba(255,255,255,.6); margin-top: 3px; }
+.ai-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 20px; }
+.ai-field label { display: block; font-size: 12px; color: rgba(255,255,255,.6); margin-bottom: 6px; font-weight: 500; letter-spacing: .4px; }
+.ai-field select, .ai-field input {
+  width: 100%; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.15);
+  border-radius: 9px; padding: 9px 12px; color: #fff; font-family: inherit; font-size: 14px; outline: none;
+  transition: border-color .2s;
+}
+.ai-field select:focus, .ai-field input:focus { border-color: var(--mint); }
+.ai-field select option { background: var(--forest); color: #fff; }
+.ai-run {
+  background: var(--jade); color: #fff; border: none;
+  padding: 11px 28px; border-radius: 10px; font-family: inherit;
+  font-size: 15px; font-weight: 600; cursor: pointer; display: flex;
+  align-items: center; gap: 8px; transition: background .18s;
+}
+.ai-run:hover { background: var(--mint); color: var(--forest); }
+.ai-run:disabled { opacity: .5; cursor: wait; }
+.ai-result {
+  background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.1);
+  border-radius: 12px; padding: 20px; margin-top: 20px;
+  display: none;
+}
+.ai-result.show { display: block; animation: fadeIn .4s ease; }
+.ai-decision {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 8px 18px; border-radius: 99px; font-size: 15px; font-weight: 700;
+  margin-bottom: 14px;
+}
+.decision-sell { background: rgba(22,169,110,.25); color: #4dffa0; border: 1px solid rgba(77,255,160,.2); }
+.decision-store { background: rgba(232,161,48,.2); color: #ffd56e; border: 1px solid rgba(255,213,110,.2); }
+.decision-delay { background: rgba(26,127,212,.2); color: #70c2ff; border: 1px solid rgba(112,194,255,.2); }
+.ai-result-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+.ai-metric {
+  background: rgba(255,255,255,.06); border-radius: 9px; padding: 12px;
+  text-align: center;
+}
+.ai-metric-val { font-family: 'Clash Display', sans-serif; font-size: 22px; font-weight: 700; color: var(--mint); }
+.ai-metric-label { font-size: 11px; color: rgba(255,255,255,.5); margin-top: 4px; text-transform: uppercase; letter-spacing: .5px; }
+.ai-reasoning { margin-top: 16px; font-size: 13px; line-height: 1.6; color: rgba(255,255,255,.75); }
+.ai-reasoning strong { color: var(--mint); }
+.typing-dots { display: inline-flex; gap: 4px; align-items: center; }
+.typing-dots span { width: 6px; height: 6px; background: var(--mint); border-radius: 50%; animation: dot .9s infinite; }
+.typing-dots span:nth-child(2) { animation-delay: .2s; }
+.typing-dots span:nth-child(3) { animation-delay: .4s; }
+@keyframes dot { 0%,80%,100% { transform: scale(.6); opacity:.4; } 40% { transform: scale(1); opacity:1; } }
+
+/* ========== RISK GAUGE ========== */
+.risk-gauge { position: relative; width: 120px; height: 65px; }
+.risk-gauge canvas { position: absolute; top: 0; left: 0; }
+.risk-value { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); font-family: 'Clash Display', sans-serif; font-size: 18px; font-weight: 700; }
+
+/* ========== PRICE TABLE ========== */
+.price-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.price-table th { text-align: left; padding: 10px 16px; font-size: 11px; text-transform: uppercase; letter-spacing: .7px; color: var(--light); font-weight: 600; border-bottom: 1px solid var(--border); }
+.price-table td { padding: 12px 16px; border-bottom: 1px solid var(--border); }
+.price-table tr:last-child td { border: none; }
+.price-table tr:hover td { background: var(--parchment); }
+.crop-tag { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; }
+.crop-emoji { font-size: 18px; }
+.price-up { color: #16a96e; font-weight: 600; }
+.price-down { color: var(--sunset); font-weight: 600; }
+.price-neutral { color: var(--muted); }
+.rec-badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 99px; font-size: 11px; font-weight: 600; }
+.rec-sell { background: #d1fae5; color: #065f46; }
+.rec-store { background: #fef3c7; color: #92400e; }
+.rec-wait { background: #dbeafe; color: #1e40af; }
+
+/* ========== WEATHER SECTION ========== */
+.weather-main {
+  background: linear-gradient(135deg, #1a4fa0 0%, #0d3380 100%);
+  border-radius: 14px; padding: 24px; color: #fff; position: relative; overflow: hidden;
+}
+.weather-main::after { content: ''; position: absolute; top: -30px; right: -30px; width: 130px; height: 130px; background: rgba(255,255,255,.05); border-radius: 50%; }
+.weather-temp-big { font-family: 'Clash Display', sans-serif; font-size: 52px; font-weight: 700; line-height: 1; }
+.weather-desc { font-size: 15px; color: rgba(255,255,255,.7); margin: 6px 0 18px; }
+.weather-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.weather-item { background: rgba(255,255,255,.1); border-radius: 8px; padding: 10px; text-align: center; }
+.weather-item-val { font-size: 16px; font-weight: 600; }
+.weather-item-label { font-size: 11px; color: rgba(255,255,255,.6); margin-top: 3px; }
+.weather-alert { background: rgba(232,92,48,.2); border: 1px solid rgba(232,92,48,.3); border-radius: 9px; padding: 12px 14px; margin-top: 14px; font-size: 13px; display: flex; align-items: flex-start; gap: 8px; }
+
+/* ========== MAP ========== */
+#map-container { border-radius: 14px; overflow: hidden; border: 1px solid var(--border); }
+#leaf-map { height: 420px; }
+
+/* ========== CHATBOT ========== */
+.chat-wrap { display: flex; flex-direction: column; height: calc(100vh - var(--header-h) - 180px); min-height: 500px; }
+.chat-messages { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px 14px 0 0; }
+.chat-msg { display: flex; gap: 10px; max-width: 80%; }
+.chat-msg.user { align-self: flex-end; flex-direction: row-reverse; }
+.chat-avatar-wrap { width: 36px; height: 36px; border-radius: 9px; flex-shrink: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+.chat-avatar-bot { background: var(--jade); }
+.chat-avatar-user { background: var(--forest); font-size: 14px; color: #fff; font-weight: 600; }
+.chat-bubble { padding: 11px 15px; border-radius: 12px; font-size: 14px; line-height: 1.6; }
+.chat-bubble-bot { background: var(--card-bg); border: 1px solid var(--border); color: var(--text); }
+.chat-bubble-user { background: var(--jade); color: #fff; }
+.chat-input-row {
+  display: flex; gap: 10px; padding: 14px; align-items: center;
+  background: var(--card-bg); border: 1px solid var(--border); border-top: none;
+  border-radius: 0 0 14px 14px;
+}
+.chat-input {
+  flex: 1; background: var(--parchment); border: 1px solid var(--border);
+  border-radius: 9px; padding: 10px 14px; font-family: inherit; font-size: 14px;
+  color: var(--text); outline: none;
+}
+.chat-input:focus { border-color: var(--jade); }
+.chat-send { background: var(--jade); color: #fff; border: none; width: 40px; height: 40px; border-radius: 9px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 18px; transition: background .18s; }
+.chat-send:hover { background: var(--emerald); }
+.lang-toggle { display: flex; background: var(--parchment); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.lang-btn { padding: 6px 14px; font-size: 12px; font-weight: 500; cursor: pointer; border: none; background: none; font-family: inherit; transition: all .15s; color: var(--muted); }
+.lang-btn.active { background: var(--jade); color: #fff; }
+.chat-quick { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.chat-quick button { background: var(--parchment); border: 1px solid var(--border); border-radius: 99px; padding: 6px 14px; font-size: 12px; cursor: pointer; font-family: inherit; color: var(--text); transition: all .15s; }
+.chat-quick button:hover { background: var(--sage); border-color: var(--jade); }
+
+/* ========== MARKETPLACE ========== */
+.crop-card {
+  background: var(--card-bg); border: 1px solid var(--border);
+  border-radius: 14px; overflow: hidden; transition: transform .2s, box-shadow .2s;
+}
+.crop-card:hover { transform: translateY(-3px); box-shadow: 0 10px 30px rgba(0,0,0,.07); }
+.crop-card-header { padding: 20px 20px 12px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 12px; }
+.crop-img { width: 48px; height: 48px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 28px; }
+.crop-info h3 { font-size: 16px; font-weight: 600; }
+.crop-info p { font-size: 12px; color: var(--muted); }
+.crop-card-body { padding: 14px 20px; }
+.crop-price { font-family: 'Clash Display', sans-serif; font-size: 24px; font-weight: 700; color: var(--ink); }
+.crop-price span { font-size: 13px; color: var(--muted); font-family: inherit; font-weight: 400; }
+.crop-meta { display: flex; gap: 16px; margin: 10px 0; font-size: 12px; color: var(--muted); }
+.crop-meta span { display: flex; align-items: center; gap: 4px; }
+.crop-card-footer { padding: 12px 20px; background: var(--parchment); display: flex; gap: 8px; }
+.connect-btn { flex: 1; background: var(--jade); color: #fff; border: none; padding: 9px; border-radius: 8px; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: background .18s; }
+.connect-btn:hover { background: var(--emerald); }
+.detail-btn { background: transparent; color: var(--jade); border: 1px solid var(--jade); padding: 9px 14px; border-radius: 8px; font-family: inherit; font-size: 13px; cursor: pointer; transition: all .18s; }
+.detail-btn:hover { background: var(--jade); color: #fff; }
+
+/* ========== BLOCKCHAIN ========== */
+.chain-block {
+  background: var(--card-bg); border: 1px solid var(--border);
+  border-radius: 12px; padding: 16px; position: relative;
+}
+.chain-block::before { content: ''; position: absolute; left: 50%; top: 100%; transform: translateX(-50%); width: 2px; height: 20px; background: var(--sage); }
+.chain-block:last-child::before { display: none; }
+.chain-hash { font-family: monospace; font-size: 11px; color: var(--light); word-break: break-all; margin-top: 4px; }
+.chain-verified { display: inline-flex; align-items: center; gap: 4px; background: #d1fae5; color: #065f46; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 99px; }
+.chain-blocks { display: flex; flex-direction: column; gap: 20px; }
+
+/* ========== ANALYTICS ========== */
+.analytics-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 14px; padding: 20px; }
+.chart-tabs { display: flex; gap: 4px; margin-bottom: 16px; background: var(--parchment); border-radius: 8px; padding: 3px; }
+.chart-tab { flex: 1; padding: 6px; border-radius: 6px; font-size: 12px; font-weight: 500; cursor: pointer; border: none; background: none; font-family: inherit; color: var(--muted); transition: all .15s; text-align: center; }
+.chart-tab.active { background: var(--card-bg); color: var(--jade); box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+
+/* ========== SUSTAINABILITY ========== */
+.sustain-meter { background: var(--parchment); border-radius: 99px; height: 10px; overflow: hidden; margin: 8px 0; }
+.sustain-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--mint), var(--jade)); transition: width 1s ease; }
+.eco-tag { display: inline-flex; align-items: center; gap: 4px; background: #d1fae5; color: #065f46; font-size: 12px; font-weight: 500; padding: 4px 10px; border-radius: 99px; }
+
+/* ========== TOAST NOTIFICATIONS ========== */
+#toast-container { position: fixed; top: 80px; right: 20px; z-index: 9990; display: flex; flex-direction: column; gap: 8px; }
+.toast {
+  background: var(--card-bg); border: 1px solid var(--border);
+  border-radius: 10px; padding: 12px 16px; font-size: 13px;
+  box-shadow: 0 6px 24px rgba(0,0,0,.1);
+  display: flex; align-items: flex-start; gap: 10px; min-width: 280px; max-width: 340px;
+  animation: toastIn .3s ease;
+}
+@keyframes toastIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: none; } }
+.toast-icon { font-size: 18px; }
+.toast-close { margin-left: auto; cursor: pointer; color: var(--light); font-size: 16px; }
+
+/* ========== MOBILE TOGGLE ========== */
+.mob-menu-btn { display: none; background: none; border: none; font-size: 22px; cursor: pointer; }
+@media (max-width: 900px) { .mob-menu-btn { display: flex; } .h-brand { width: auto; } }
+.sidebar-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 89; display: none; }
+.sidebar-overlay.show { display: block; }
+aside.open { transform: translateX(0) !important; }
+
+/* ========== CROP FORM ========== */
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.form-field { display: flex; flex-direction: column; gap: 6px; }
+.form-field label { font-size: 13px; font-weight: 500; color: var(--muted); }
+.form-field input, .form-field select, .form-field textarea {
+  background: var(--parchment); border: 1px solid var(--border);
+  border-radius: 9px; padding: 10px 14px; font-family: inherit; font-size: 14px;
+  color: var(--text); outline: none; transition: border-color .18s;
+}
+.form-field input:focus, .form-field select:focus, .form-field textarea:focus { border-color: var(--jade); background: #fff; }
+.form-section { background: var(--card-bg); border: 1px solid var(--border); border-radius: 14px; padding: 24px; margin-bottom: 20px; }
+.form-section-title { font-family: 'Clash Display', sans-serif; font-size: 16px; font-weight: 600; margin-bottom: 18px; color: var(--ink); display: flex; align-items: center; gap: 8px; }
+
+/* ========== AI LOADING ========== */
+.ai-thinking { display: flex; align-items: center; gap: 10px; padding: 14px 18px; background: rgba(26,158,110,.08); border: 1px solid rgba(26,158,110,.2); border-radius: 9px; font-size: 13px; color: var(--jade); }
+
+/* ========== SCROLL HELPERS ========== */
+.scroll-x { overflow-x: auto; }
+
+/* ========== PROGRESS BAR ========== */
+.progress-bar { height: 8px; background: var(--parchment); border-radius: 99px; overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 99px; }
+.fill-green { background: var(--jade); }
+.fill-amber { background: var(--amber); }
+.fill-red { background: var(--sunset); }
+
+/* ========== MISC ========== */
+.section-divider { margin: 24px 0; border: none; border-top: 1px solid var(--border); }
+.badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 99px; font-size: 11px; font-weight: 600; }
+.badge-green { background: #d1fae5; color: #065f46; }
+.badge-amber { background: #fef3c7; color: #92400e; }
+.badge-red { background: #fee2e2; color: #991b1b; }
+.badge-blue { background: #dbeafe; color: #1e40af; }
+.tag-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.empty-state { text-align: center; padding: 48px 24px; color: var(--muted); }
+.empty-state .empty-icon { font-size: 48px; margin-bottom: 12px; }
+.empty-state p { font-size: 14px; }
+.step-list { display: flex; flex-direction: column; gap: 12px; }
+.step { display: flex; gap: 12px; align-items: flex-start; }
+.step-num { width: 28px; height: 28px; background: var(--jade); color: #fff; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0; margin-top: 1px; }
+.step-content h4 { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+.step-content p { font-size: 13px; color: var(--muted); line-height: 1.5; }
+.voice-mic { background: var(--parchment); border: 1px solid var(--border); width: 40px; height: 40px; border-radius: 9px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 18px; transition: all .15s; }
+.voice-mic:hover { background: var(--jade); border-color: var(--jade); }
+.voice-mic.active { background: var(--sunset); border-color: var(--sunset); animation: mic-pulse 1s infinite; }
+@keyframes mic-pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(232,92,48,.4); } 50% { box-shadow: 0 0 0 8px rgba(232,92,48,0); } }
+</style>
+</head>
+<body>
+
+<!-- SPLASH -->
+<div id="splash">
+  <div class="splash-logo">🌾</div>
+  <div class="splash-title">AgriFlow <em>AI</em></div>
+  <div class="splash-sub">Predictive Decision Intelligence</div>
+  <div class="splash-bar"><div class="splash-fill"></div></div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div id="toast-container"></div>
+
+<!-- HEADER -->
+<header>
+  <button class="mob-menu-btn" onclick="toggleSidebar()">☰</button>
+  <div class="h-brand">
+    <div class="h-logo">🌾</div>
+    <div class="h-name">Agri<em>Flow</em> AI</div>
+  </div>
+  <div class="h-search">
+    <span style="font-size:16px;color:var(--light)">🔍</span>
+    <input type="text" placeholder="Search crops, markets, routes..." id="globalSearch"/>
+  </div>
+  <div class="h-right">
+    <div class="h-weather">☀️ <span class="temp">34°C</span> Coimbatore</div>
+    <div class="h-notif" onclick="showToast('📢 Tomato price rising +12% in Salem market!','amber')">
+      🔔<div class="notif-dot"></div>
+    </div>
+    <div class="h-user">
+      <div class="h-avatar">MK</div>
+      <div class="h-uname">Murugan K.</div>
+    </div>
+  </div>
+</header>
+
+<!-- SIDEBAR OVERLAY -->
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+<!-- SIDEBAR -->
+<aside id="sidebar">
+  <div class="nav-section">
+    <span class="nav-label">Overview</span>
+    <button class="nav-item active" onclick="showPage('dashboard')">
+      <span class="nav-icon">📊</span> Dashboard
+    </button>
+    <button class="nav-item" onclick="showPage('ai-engine')">
+      <span class="nav-icon">🧠</span> AI Engine
+      <span class="nav-badge">NEW</span>
+    </button>
+  </div>
+  <div class="nav-divider"></div>
+  <div class="nav-section">
+    <span class="nav-label">Intelligence</span>
+    <button class="nav-item" onclick="showPage('market')">
+      <span class="nav-icon">📈</span> Market Prices
+    </button>
+    <button class="nav-item" onclick="showPage('forecast')">
+      <span class="nav-icon">🔮</span> Demand Forecast
+    </button>
+    <button class="nav-item" onclick="showPage('weather')">
+      <span class="nav-icon">🌤</span> Weather Intel
+    </button>
+    <button class="nav-item" onclick="showPage('risk')">
+      <span class="nav-icon">⚠️</span> Risk Engine
+      <span class="nav-badge">3</span>
+    </button>
+  </div>
+  <div class="nav-divider"></div>
+  <div class="nav-section">
+    <span class="nav-label">Operations</span>
+    <button class="nav-item" onclick="showPage('logistics')">
+      <span class="nav-icon">🚛</span> Logistics
+    </button>
+    <button class="nav-item" onclick="showPage('tracking')">
+      <span class="nav-icon">📍</span> Live Tracking
+    </button>
+    <button class="nav-item" onclick="showPage('marketplace')">
+      <span class="nav-icon">🛒</span> Marketplace
+    </button>
+    <button class="nav-item" onclick="showPage('add-crop')">
+      <span class="nav-icon">➕</span> Add Crop
+    </button>
+  </div>
+  <div class="nav-divider"></div>
+  <div class="nav-section">
+    <span class="nav-label">More</span>
+    <button class="nav-item" onclick="showPage('chatbot')">
+      <span class="nav-icon">💬</span> AI Chatbot
+    </button>
+    <button class="nav-item" onclick="showPage('blockchain')">
+      <span class="nav-icon">🔗</span> Blockchain
+    </button>
+    <button class="nav-item" onclick="showPage('sustainability')">
+      <span class="nav-icon">🌱</span> Sustainability
+    </button>
+    <button class="nav-item" onclick="showPage('analytics')">
+      <span class="nav-icon">📉</span> Analytics
+    </button>
+  </div>
+</aside>
+
+<!-- ============================= MAIN ============================= -->
+<main>
+
+<!-- ======== DASHBOARD ======== -->
+<div class="page active" id="page-dashboard">
+  <div class="page-header">
+    <div class="page-title">Good morning, Murugan 👋</div>
+    <div class="page-sub">Thursday, April 23, 2026 · Coimbatore Region · 3 Active Shipments</div>
+    <div class="page-actions">
+      <button class="btn btn-primary" onclick="showPage('ai-engine')">🧠 Get AI Decision</button>
+      <button class="btn btn-secondary" onclick="showPage('add-crop')">➕ Add Crop</button>
+    </div>
+  </div>
+
+  <!-- KPI STATS -->
+  <div class="grid-4" style="margin-bottom:24px">
+    <div class="stat-card" style="color:var(--jade)">
+      <div class="stat-icon">💰</div>
+      <div class="stat-label">Revenue This Month</div>
+      <div class="stat-val">₹2.4L</div>
+      <div class="stat-trend stat-up">↑ 18% vs last month</div>
+    </div>
+    <div class="stat-card" style="color:var(--amber)">
+      <div class="stat-icon">🌾</div>
+      <div class="stat-label">Active Crops</div>
+      <div class="stat-val">7</div>
+      <div class="stat-trend stat-neutral">Across 4 districts</div>
+    </div>
+    <div class="stat-card" style="color:var(--sky)">
+      <div class="stat-icon">🚛</div>
+      <div class="stat-label">Shipments Today</div>
+      <div class="stat-val">3</div>
+      <div class="stat-trend stat-up">↑ 2 on-time, 1 delayed</div>
+    </div>
+    <div class="stat-card" style="color:var(--sunset)">
+      <div class="stat-icon">⚠️</div>
+      <div class="stat-label">Risk Alerts</div>
+      <div class="stat-val">3</div>
+      <div class="stat-trend stat-down">Price drop risk detected</div>
+    </div>
+  </div>
+
+  <!-- AI DECISION ENGINE (EMBEDDED) -->
+  <div class="ai-engine">
+    <div class="ai-engine-inner">
+      <div class="ai-engine-top">
+        <div class="ai-pulse">🧠</div>
+        <div>
+          <div class="ai-engine-title">AI Decision Engine</div>
+          <div class="ai-engine-sub">Get instant AI-powered SELL / STORE / DELAY recommendation</div>
+        </div>
+      </div>
+      <div class="ai-form">
+        <div class="ai-field">
+          <label>Crop Type</label>
+          <select id="de-crop">
+            <option value="Tomato">🍅 Tomato</option>
+            <option value="Mango">🥭 Mango</option>
+            <option value="Onion">🧅 Onion</option>
+            <option value="Rice">🌾 Rice</option>
+            <option value="Banana">🍌 Banana</option>
+            <option value="Coconut">🥥 Coconut</option>
+          </select>
+        </div>
+        <div class="ai-field">
+          <label>Quantity (kg)</label>
+          <input type="number" id="de-qty" value="500" min="1"/>
+        </div>
+        <div class="ai-field">
+          <label>Storage Available</label>
+          <select id="de-storage">
+            <option>Cold Storage (5°C)</option>
+            <option>Dry Warehouse</option>
+            <option>No Storage</option>
+          </select>
+        </div>
+        <div class="ai-field">
+          <label>Target Market</label>
+          <select id="de-market">
+            <option>Chennai Koyambedu</option>
+            <option>Coimbatore APMC</option>
+            <option>Salem Market</option>
+            <option>Madurai Mattuthavani</option>
+            <option>Bangalore APMC</option>
+          </select>
+        </div>
+        <div class="ai-field">
+          <label>Current Price (₹/kg)</label>
+          <input type="number" id="de-price" value="18" min="1"/>
+        </div>
+        <div class="ai-field" style="align-self:flex-end">
+          <button class="ai-run" onclick="runAIEngine()" id="ai-run-btn">🧠 Analyze Now</button>
+        </div>
+      </div>
+      <div class="ai-result" id="ai-result-box"></div>
+    </div>
+  </div>
+
+  <!-- CHARTS ROW -->
+  <div class="grid-2" style="margin-bottom:24px">
+    <div class="card">
+      <div class="card-header"><div class="card-title">📈 Price Trends (7 Days)</div></div>
+      <div class="card-body">
+        <div style="position:relative;height:200px"><canvas id="chartPrice" role="img" aria-label="Price trend chart for tomato, mango, onion over 7 days">Price trends chart</canvas></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">📦 Demand vs Supply</div></div>
+      <div class="card-body">
+        <div style="position:relative;height:200px"><canvas id="chartDemand" role="img" aria-label="Demand vs supply bar chart">Demand vs supply chart</canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MARKET PRICES TABLE -->
+  <div class="card" style="margin-bottom:24px">
+    <div class="card-header">
+      <div class="card-title">🏪 Live Market Prices</div>
+      <button class="btn btn-secondary" onclick="showPage('market')" style="font-size:12px;padding:5px 12px">View All</button>
+    </div>
+    <div class="card-body" style="padding:0">
+      <div class="scroll-x">
+        <table class="price-table">
+          <thead><tr><th>Crop</th><th>Price (₹/kg)</th><th>Change</th><th>Market</th><th>AI Recommendation</th></tr></thead>
+          <tbody id="dashMarketTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM ROW -->
+  <div class="grid-3">
+    <div class="card">
+      <div class="card-header"><div class="card-title">🌤 Weather Alert</div></div>
+      <div class="card-body">
+        <div style="font-size:13px;line-height:1.6;color:var(--text)">
+          <strong>⚠️ Rain Warning:</strong> 70% chance of rain tomorrow evening. Delay outdoor shipments by 6–8 hours. Cold storage advised for tomato and banana.
+        </div>
+        <div class="tag-row">
+          <span class="badge badge-amber">🌧 Rain Expected</span>
+          <span class="badge badge-blue">❄️ Cold Storage</span>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">🚛 Shipment Status</div></div>
+      <div class="card-body" style="display:flex;flex-direction:column;gap:10px">
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px">
+          <span>🍅 Tomato → Chennai</span><span class="badge badge-green">On Time</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px">
+          <span>🥭 Mango → Bangalore</span><span class="badge badge-amber">Delayed 1h</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px">
+          <span>🧅 Onion → Salem</span><span class="badge badge-green">On Time</span>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">🎯 Festival Demand</div></div>
+      <div class="card-body" style="font-size:13px;line-height:1.6">
+        <strong>Pongal Season (Jan):</strong> Expect 40% surge in sugarcane, banana, turmeric.<br><br>
+        <strong>Current:</strong> April harvest season — high tomato & mango demand.
+        <div class="tag-row">
+          <span class="badge badge-green">🥭 Mango +35%</span>
+          <span class="badge badge-green">🍅 Tomato +22%</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======== AI ENGINE PAGE ======== -->
+<div class="page" id="page-ai-engine">
+  <div class="page-header">
+    <div class="page-title">🧠 AI Decision Engine</div>
+    <div class="page-sub">Powered by Claude AI · Sell / Store / Delay Recommendations with full reasoning</div>
+  </div>
+  <div class="ai-engine" style="margin-bottom:24px">
+    <div class="ai-engine-inner">
+      <div class="ai-engine-top">
+        <div class="ai-pulse">🧠</div>
+        <div>
+          <div class="ai-engine-title">Predictive Decision Intelligence</div>
+          <div class="ai-engine-sub">Analyzes market price, weather, storage, demand, and risk in real-time</div>
+        </div>
+      </div>
+      <div class="ai-form">
+        <div class="ai-field">
+          <label>Crop Type</label>
+          <select id="ae-crop">
+            <option value="Tomato">🍅 Tomato</option>
+            <option value="Mango">🥭 Mango</option>
+            <option value="Onion">🧅 Onion</option>
+            <option value="Rice">🌾 Rice</option>
+            <option value="Banana">🍌 Banana</option>
+            <option value="Coconut">🥥 Coconut</option>
+            <option value="Chilli">🌶 Chilli</option>
+            <option value="Groundnut">🥜 Groundnut</option>
+          </select>
+        </div>
+        <div class="ai-field">
+          <label>Quantity (kg)</label>
+          <input type="number" id="ae-qty" value="1000" min="1"/>
+        </div>
+        <div class="ai-field">
+          <label>Quality Grade</label>
+          <select id="ae-quality">
+            <option>A Grade (Export Quality)</option>
+            <option>B Grade (Domestic Market)</option>
+            <option>C Grade (Processing)</option>
+          </select>
+        </div>
+        <div class="ai-field">
+          <label>Storage Available</label>
+          <select id="ae-storage">
+            <option>Cold Storage (5°C)</option>
+            <option>Dry Warehouse</option>
+            <option>No Storage</option>
+          </select>
+        </div>
+        <div class="ai-field">
+          <label>Current Market Price (₹/kg)</label>
+          <input type="number" id="ae-price" value="18" min="1"/>
+        </div>
+        <div class="ai-field">
+          <label>Days Until Spoilage</label>
+          <input type="number" id="ae-days" value="5" min="1" max="30"/>
+        </div>
+        <div class="ai-field">
+          <label>Nearest Market</label>
+          <select id="ae-market">
+            <option>Chennai Koyambedu</option>
+            <option>Coimbatore APMC</option>
+            <option>Salem Market</option>
+            <option>Madurai Mattuthavani</option>
+            <option>Bangalore APMC</option>
+          </select>
+        </div>
+        <div class="ai-field">
+          <label>Weather Condition</label>
+          <select id="ae-weather">
+            <option>Clear / Sunny</option>
+            <option>Cloudy</option>
+            <option>Rain Expected</option>
+            <option>Extreme Heat (>40°C)</option>
+          </select>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="ai-run" onclick="runAIEngineFull('ae')" id="ae-run-btn">🧠 Get Full AI Analysis</button>
+        <button class="btn btn-secondary" onclick="clearAIResult('ae-result-box')">🗑 Clear</button>
+      </div>
+      <div class="ai-result" id="ae-result-box"></div>
+    </div>
+  </div>
+
+  <!-- How it works -->
+  <div class="card">
+    <div class="card-header"><div class="card-title">⚙️ How the AI Engine Works</div></div>
+    <div class="card-body">
+      <div class="step-list">
+        <div class="step"><div class="step-num">1</div><div class="step-content"><h4>Data Collection</h4><p>Collects crop details, current price, storage, weather conditions, and market data.</p></div></div>
+        <div class="step"><div class="step-num">2</div><div class="step-content"><h4>Risk Analysis</h4><p>Calculates spoilage risk, price drop risk, delay risk using historical patterns and real-time inputs.</p></div></div>
+        <div class="step"><div class="step-num">3</div><div class="step-content"><h4>Market Intelligence</h4><p>Compares prices across markets, predicts price movement, identifies demand surges.</p></div></div>
+        <div class="step"><div class="step-num">4</div><div class="step-content"><h4>Decision Output</h4><p>Generates SELL / STORE / DELAY recommendation with profit/loss forecast and confidence score.</p></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======== MARKET PAGE ======== -->
+<div class="page" id="page-market">
+  <div class="page-header">
+    <div class="page-title">📈 Market Intelligence</div>
+    <div class="page-sub">Live prices, predictions, and best selling locations across Tamil Nadu</div>
+  </div>
+  <div class="grid-4" style="margin-bottom:24px">
+    <div class="stat-card" style="color:var(--jade)">
+      <div class="stat-icon">🍅</div>
+      <div class="stat-label">Tomato</div>
+      <div class="stat-val">₹18/kg</div>
+      <div class="stat-trend stat-down">↓ 8% today</div>
+    </div>
+    <div class="stat-card" style="color:var(--amber)">
+      <div class="stat-icon">🥭</div>
+      <div class="stat-label">Mango</div>
+      <div class="stat-val">₹85/kg</div>
+      <div class="stat-trend stat-up">↑ 12% today</div>
+    </div>
+    <div class="stat-card" style="color:var(--sunset)">
+      <div class="stat-icon">🧅</div>
+      <div class="stat-label">Onion</div>
+      <div class="stat-val">₹32/kg</div>
+      <div class="stat-trend stat-up">↑ 5% today</div>
+    </div>
+    <div class="stat-card" style="color:var(--sky)">
+      <div class="stat-icon">🌾</div>
+      <div class="stat-label">Rice</div>
+      <div class="stat-val">₹38/kg</div>
+      <div class="stat-trend stat-neutral">→ Stable</div>
+    </div>
+  </div>
+  <div class="card" style="margin-bottom:24px">
+    <div class="card-header"><div class="card-title">Market Comparison — Best Prices Now</div></div>
+    <div class="card-body" style="padding:0">
+      <div class="scroll-x">
+        <table class="price-table" id="fullMarketTable"></table>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div class="card-title">📊 Price Forecast — Next 14 Days</div></div>
+    <div class="card-body">
+      <div style="position:relative;height:280px"><canvas id="chartForecast" role="img" aria-label="14-day price forecast for tomato and mango">Price forecast</canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- ======== FORECAST PAGE ======== -->
+<div class="page" id="page-forecast">
+  <div class="page-header">
+    <div class="page-title">🔮 Demand Forecast</div>
+    <div class="page-sub">AI-powered demand prediction for the next 30 days across Tamil Nadu markets</div>
+  </div>
+  <div class="grid-2" style="margin-bottom:24px">
+    <div class="card">
+      <div class="card-header"><div class="card-title">Seasonal Demand Index</div></div>
+      <div class="card-body" style="display:flex;flex-direction:column;gap:12px">
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span>🥭 Mango</span><span class="price-up">92%</span></div>
+          <div class="progress-bar"><div class="progress-fill fill-green" style="width:92%"></div></div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span>🍅 Tomato</span><span class="price-up">74%</span></div>
+          <div class="progress-bar"><div class="progress-fill fill-green" style="width:74%"></div></div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span>🧅 Onion</span><span class="price-neutral">58%</span></div>
+          <div class="progress-bar"><div class="progress-fill fill-amber" style="width:58%"></div></div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span>🌾 Rice</span><span class="price-neutral">45%</span></div>
+          <div class="progress-bar"><div class="progress-fill fill-amber" style="width:45%"></div></div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span>🌶 Chilli</span><span class="price-down">28%</span></div>
+          <div class="progress-bar"><div class="progress-fill fill-red" style="width:28%"></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">🎉 Festival Demand Predictor</div></div>
+      <div class="card-body" style="display:flex;flex-direction:column;gap:10px;font-size:13px">
+        <div style="background:var(--parchment);border-radius:9px;padding:12px">
+          <strong>🌟 Tamil New Year (Upcoming)</strong>
+          <div style="color:var(--muted);margin-top:4px">Mango +45%, Banana +38%, Coconut +25%</div>
+        </div>
+        <div style="background:var(--parchment);border-radius:9px;padding:12px">
+          <strong>☀️ Summer Season (Now)</strong>
+          <div style="color:var(--muted);margin-top:4px">Watermelon +60%, Tender Coconut +55%, Mango +40%</div>
+        </div>
+        <div style="background:var(--parchment);border-radius:9px;padding:12px">
+          <strong>🌧 Pre-Monsoon (May)</strong>
+          <div style="color:var(--muted);margin-top:4px">Store perishables. Tomato demand ↑ 30%</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div class="card-title">Multi-Crop Demand Comparison</div></div>
+    <div class="card-body">
+      <div style="position:relative;height:260px"><canvas id="chartMultiCrop" role="img" aria-label="Multi-crop demand forecast comparison chart">Multi-crop demand</canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- ======== WEATHER PAGE ======== -->
+<div class="page" id="page-weather">
+  <div class="page-header">
+    <div class="page-title">🌤 Weather Intelligence System</div>
+    <div class="page-sub">Real-time weather data with logistics and storage recommendations</div>
+  </div>
+  <div class="grid-2" style="margin-bottom:24px">
+    <div class="weather-main">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <div>
+          <div style="font-size:14px;opacity:.7;margin-bottom:8px">📍 Coimbatore, Tamil Nadu</div>
+          <div class="weather-temp-big">34°C</div>
+          <div class="weather-desc">☀️ Clear Sky — Feels like 38°C</div>
+        </div>
+        <div style="font-size:64px;line-height:1">☀️</div>
+      </div>
+      <div class="weather-grid">
+        <div class="weather-item"><div class="weather-item-val">62%</div><div class="weather-item-label">Humidity</div></div>
+        <div class="weather-item"><div class="weather-item-val">18 km/h</div><div class="weather-item-label">Wind</div></div>
+        <div class="weather-item"><div class="weather-item-val">70%</div><div class="weather-item-label">Rain Tmw</div></div>
+      </div>
+      <div class="weather-alert">
+        <span style="font-size:16px">⚠️</span>
+        <div>Tomorrow: Heavy rain expected (70%). Delay all outdoor shipments by 8 hours. Use cold storage for tomato, banana, and leafy greens.</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">📅 7-Day Forecast</div></div>
+      <div class="card-body" style="display:flex;flex-direction:column;gap:8px">
+        <div id="weeklyForecast"></div>
+      </div>
+    </div>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header"><div class="card-title">🚛 Shipment Recommendations</div></div>
+      <div class="card-body" style="display:flex;flex-direction:column;gap:10px;font-size:13px">
+        <div style="background:#d1fae5;border-radius:9px;padding:12px;color:#065f46">✅ <strong>Today (Clear):</strong> Dispatch all orders. Optimal road conditions on NH544.</div>
+        <div style="background:#fef3c7;border-radius:9px;padding:12px;color:#92400e">⚠️ <strong>Tomorrow (Rain):</strong> Delay perishable shipments. Use covered trucks. Allow +2h transit time.</div>
+        <div style="background:#fee2e2;border-radius:9px;padding:12px;color:#991b1b">🌡 <strong>Weekend (Heat):</strong> High temperature risk for mango, tomato. Cold chain mandatory. Dispatch before 7 AM.</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">❄️ Cold Storage Advisory</div></div>
+      <div class="card-body" style="display:flex;flex-direction:column;gap:10px;font-size:13px">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px;background:var(--parchment);border-radius:9px">
+          <span>🍅 Tomato (current 34°C)</span><span class="badge badge-red">Cold Required</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px;background:var(--parchment);border-radius:9px">
+          <span>🥭 Mango (shelf life 3d)</span><span class="badge badge-amber">Recommended</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px;background:var(--parchment);border-radius:9px">
+          <span>🧅 Onion (dry goods)</span><span class="badge badge-green">Warehouse OK</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px;background:var(--parchment);border-radius:9px">
+          <span>🌾 Rice (grains)</span><span class="badge badge-green">Warehouse OK</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======== RISK ENGINE ======== -->
+<div class="page" id="page-risk">
+  <div class="page-header">
+    <div class="page-title">⚠️ Risk Prediction Engine</div>
+    <div class="page-sub">Spoilage, price drop, delay, and market risk analysis</div>
+  </div>
+  <div class="grid-3" style="margin-bottom:24px">
+    <div class="stat-card" style="color:var(--sunset)">
+      <div class="stat-icon">🍅</div>
+      <div class="stat-label">Tomato Spoilage Risk</div>
+      <div class="stat-val">72%</div>
+      <div class="stat-trend stat-down">High — sell within 2 days</div>
+    </div>
+    <div class="stat-card" style="color:var(--amber)">
+      <div class="stat-icon">💰</div>
+      <div class="stat-label">Price Drop Risk</div>
+      <div class="stat-val">58%</div>
+      <div class="stat-trend stat-neutral">Moderate — monitor market</div>
+    </div>
+    <div class="stat-card" style="color:var(--sky)">
+      <div class="stat-icon">🚛</div>
+      <div class="stat-label">Delivery Delay Risk</div>
+      <div class="stat-val">34%</div>
+      <div class="stat-trend stat-up">Low — weather improving</div>
+    </div>
+  </div>
+  <div class="card" style="margin-bottom:24px">
+    <div class="card-header"><div class="card-title">📊 Risk Matrix — All Active Crops</div></div>
+    <div class="card-body" style="padding:0">
+      <div class="scroll-x">
+        <table class="price-table" id="riskTable"></table>
+      </div>
+    </div>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header"><div class="card-title">🔮 Price Drop Predictor</div></div>
+      <div class="card-body">
+        <div style="position:relative;height:200px"><canvas id="chartRisk" role="img" aria-label="Risk prediction chart">Risk chart</canvas></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">💡 AI Early Warning System</div></div>
+      <div class="card-body" style="display:flex;flex-direction:column;gap:10px;font-size:13px">
+        <div style="background:#fee2e2;border-radius:9px;padding:12px;color:#991b1b;border-left:3px solid #f87171">🚨 <strong>Tomato price crash likely in 3 days.</strong> Oversupply from Tiruppur district. Sell immediately or process into paste.</div>
+        <div style="background:#fef3c7;border-radius:9px;padding:12px;color:#92400e;border-left:3px solid #fbbf24">⚠️ <strong>Mango spoilage risk rising.</strong> Temperature forecast >42°C this weekend. Move to cold storage within 24h.</div>
+        <div style="background:#dbeafe;border-radius:9px;padding:12px;color:#1e40af;border-left:3px solid #60a5fa">ℹ️ <strong>Onion demand spike predicted</strong> next week. Hold 30% stock for premium pricing opportunity.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======== LOGISTICS PAGE ======== -->
+<div class="page" id="page-logistics">
+  <div class="page-header">
+    <div class="page-title">🚛 Smart Logistics Optimizer</div>
+    <div class="page-sub">Route optimization, fuel estimator, truck sharing, and delivery prediction</div>
+  </div>
+  <div class="grid-4" style="margin-bottom:24px">
+    <div class="stat-card" style="color:var(--jade)">
+      <div class="stat-icon">⛽</div>
+      <div class="stat-label">Fuel Saved</div>
+      <div class="stat-val">₹4,200</div>
+      <div class="stat-trend stat-up">↑ 22% vs last week</div>
+    </div>
+    <div class="stat-card" style="color:var(--sky)">
+      <div class="stat-icon">🕐</div>
+      <div class="stat-label">Avg. Delivery Time</div>
+      <div class="stat-val">4.2h</div>
+      <div class="stat-trend stat-up">↓ 35 min faster</div>
+    </div>
+    <div class="stat-card" style="color:var(--amber)">
+      <div class="stat-icon">🚚</div>
+      <div class="stat-label">Shared Trucks</div>
+      <div class="stat-val">2</div>
+      <div class="stat-trend stat-neutral">Save ₹1,200 today</div>
+    </div>
+    <div class="stat-card" style="color:var(--sunset)">
+      <div class="stat-icon">📦</div>
+      <div class="stat-label">Load Efficiency</div>
+      <div class="stat-val">87%</div>
+      <div class="stat-trend stat-up">↑ 6% optimized</div>
+    </div>
+  </div>
+  <div class="grid-2" style="margin-bottom:24px">
+    <div class="card">
+      <div class="card-header"><div class="card-title">🗺 Route Optimizer</div></div>
+      <div class="card-body">
+        <div class="form-grid" style="margin-bottom:16px">
+          <div class="form-field">
+            <label>From</label>
+            <select><option>Coimbatore (Farm)</option><option>Salem</option><option>Tiruppur</option></select>
+          </div>
+          <div class="form-field">
+            <label>To</label>
+            <select><option>Chennai Koyambedu</option><option>Bangalore APMC</option><option>Madurai</option></select>
+          </div>
+        </div>
+        <div style="background:var(--parchment);border-radius:10px;padding:14px;font-size:13px;display:flex;flex-direction:column;gap:8px">
+          <div style="display:flex;justify-content:space-between"><span>🛣 Optimal Route</span><span style="font-weight:600">NH544 via Salem</span></div>
+          <div style="display:flex;justify-content:space-between"><span>📏 Distance</span><span style="font-weight:600">493 km</span></div>
+          <div style="display:flex;justify-content:space-between"><span>⏱ ETA</span><span style="font-weight:600">6h 20min</span></div>
+          <div style="display:flex;justify-content:space-between"><span>⛽ Fuel Cost</span><span style="font-weight:600">₹3,840</span></div>
+          <div style="display:flex;justify-content:space-between"><span>🌿 CO₂ Saved</span><span style="font-weight:600;color:var(--jade)">12 kg vs alt route</span></div>
+        </div>
+        <button class="btn btn-primary" style="margin-top:12px;width:100%" onclick="showToast('🗺 Route optimized! 12% fuel saving applied.','green')">⚡ Optimize Route</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">🤝 Smart Truck Sharing</div></div>
+      <div class="card-body" style="display:flex;flex-direction:column;gap:10px;font-size:13px">
+        <div style="background:var(--parchment);border-radius:9px;padding:12px">
+          <div style="font-weight:600;margin-bottom:4px">Truck TN58-AB1234</div>
+          <div style="color:var(--muted)">Route: Coimbatore → Chennai · 60% loaded</div>
+          <div style="color:var(--jade);margin-top:6px;font-weight:500">Space: 4000 kg · Join and save ₹2,100</div>
+          <button class="btn btn-primary" style="margin-top:8px;font-size:12px;padding:6px 14px" onclick="showToast('✅ Joined truck TN58-AB1234! Saving ₹2,100','green')">Join Shipment</button>
+        </div>
+        <div style="background:var(--parchment);border-radius:9px;padding:12px">
+          <div style="font-weight:600;margin-bottom:4px">Truck TN33-CD5678</div>
+          <div style="color:var(--muted)">Route: Salem → Bangalore · 45% loaded</div>
+          <div style="color:var(--jade);margin-top:6px;font-weight:500">Space: 5500 kg · Join and save ₹1,800</div>
+          <button class="btn btn-primary" style="margin-top:8px;font-size:12px;padding:6px 14px" onclick="showToast('✅ Joined truck TN33-CD5678! Saving ₹1,800','green')">Join Shipment</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div class="card-title">📦 Cold Storage Availability Map</div></div>
+    <div class="card-body" style="display:flex;flex-direction:column;gap:10px;font-size:13px">
+      <div class="scroll-x">
+        <table class="price-table">
+          <thead><tr><th>Storage Name</th><th>Location</th><th>Capacity</th><th>Available</th><th>Temp</th><th>Cost/Day</th><th>Book</th></tr></thead>
+          <tbody>
+            <tr><td>KRS Cold Storage</td><td>Coimbatore</td><td>500 MT</td><td><span class="badge badge-green">320 MT</span></td><td>4°C</td><td>₹2.5/kg</td><td><button class="btn btn-secondary" style="font-size:11px;padding:4px 10px" onclick="showToast('📦 KRS Cold Storage booked!','green')">Book</button></td></tr>
+            <tr><td>AMS Refrigeration</td><td>Salem</td><td>800 MT</td><td><span class="badge badge-amber">80 MT</span></td><td>2°C</td><td>₹3.0/kg</td><td><button class="btn btn-secondary" style="font-size:11px;padding:4px 10px" onclick="showToast('📦 AMS Refrigeration booked!','green')">Book</button></td></tr>
+            <tr><td>Tamil Agri Cold</td><td>Madurai</td><td>1200 MT</td><td><span class="badge badge-green">650 MT</span></td><td>5°C</td><td>₹2.2/kg</td><td><button class="btn btn-secondary" style="font-size:11px;padding:4px 10px" onclick="showToast('📦 Tamil Agri Cold booked!','green')">Book</button></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======== LIVE TRACKING ======== -->
+<div class="page" id="page-tracking">
+  <div class="page-header">
+    <div class="page-title">📍 Live GPS Tracking</div>
+    <div class="page-sub">Real-time shipment tracking with delay alerts and route monitoring</div>
+  </div>
+  <div class="grid-3" style="margin-bottom:20px">
+    <div class="stat-card" style="color:var(--jade)"><div class="stat-icon">🚛</div><div class="stat-label">Active Shipments</div><div class="stat-val">3</div></div>
+    <div class="stat-card" style="color:var(--amber)"><div class="stat-icon">⏱</div><div class="stat-label">Avg Delay</div><div class="stat-val">42 min</div></div>
+    <div class="stat-card" style="color:var(--jade)"><div class="stat-icon">✅</div><div class="stat-label">On-Time Rate</div><div class="stat-val">78%</div></div>
+  </div>
+  <div class="grid-2">
+    <div id="map-container">
+      <div id="leaf-map"></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="card">
+        <div class="card-header"><div class="card-title">🚛 Shipment #TN-2024-001</div></div>
+        <div class="card-body" style="font-size:13px;display:flex;flex-direction:column;gap:8px">
+          <div style="display:flex;justify-content:space-between"><span>Cargo</span><span style="font-weight:600">🍅 Tomato 500kg</span></div>
+          <div style="display:flex;justify-content:space-between"><span>Route</span><span>Coimbatore → Chennai</span></div>
+          <div style="display:flex;justify-content:space-between"><span>Location</span><span id="track-loc">Salem Bypass</span></div>
+          <div style="display:flex;justify-content:space-between"><span>ETA</span><span id="track-eta" style="font-weight:600;color:var(--jade)">3h 20min</span></div>
+          <div style="display:flex;justify-content:space-between"><span>Status</span><span class="badge badge-green" id="track-status">On Time</span></div>
+          <div class="progress-bar" style="margin-top:4px"><div class="progress-fill fill-green" id="track-progress" style="width:45%"></div></div>
+          <div style="color:var(--muted);text-align:center;font-size:11px">45% of journey complete</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">📋 All Shipments</div></div>
+        <div class="card-body" style="font-size:13px;display:flex;flex-direction:column;gap:8px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span>🥭 Mango → Bangalore</span><span class="badge badge-amber">Delayed 1h</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:center"><span>🧅 Onion → Salem</span><span class="badge badge-green">On Time</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:center"><span>🍅 Tomato → Chennai</span><span class="badge badge-green">On Time</span></div>
+        </div>
+      </div>
+      <button class="btn btn-danger" onclick="simulateDelay()" style="width:100%">🚨 Simulate Delay Alert</button>
+    </div>
+  </div>
+</div>
+
+<!-- ======== MARKETPLACE ======== -->
+<div class="page" id="page-marketplace">
+  <div class="page-header">
+    <div class="page-title">🛒 Direct Farmer-to-Buyer Marketplace</div>
+    <div class="page-sub">No middlemen — connect directly with verified buyers for maximum profit</div>
+    <div class="page-actions">
+      <button class="btn btn-primary" onclick="showToast('✅ Your crop listed! Buyers will be notified.','green')">📤 List My Crop</button>
+      <button class="btn btn-secondary">🔍 Search Buyers</button>
+    </div>
+  </div>
+  <div class="grid-3" id="marketplace-grid" style="margin-bottom:24px"></div>
+  <div class="card">
+    <div class="card-header"><div class="card-title">🏆 Market Competition Analysis</div></div>
+    <div class="card-body">
+      <div style="position:relative;height:220px"><canvas id="chartCompetition" role="img" aria-label="Market competition analysis chart">Competition chart</canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- ======== ADD CROP ======== -->
+<div class="page" id="page-add-crop">
+  <div class="page-header">
+    <div class="page-title">➕ Add New Crop</div>
+    <div class="page-sub">Register your crop for AI-powered recommendations and market listing</div>
+  </div>
+  <div class="form-section">
+    <div class="form-section-title">🌾 Crop Information</div>
+    <div class="form-grid">
+      <div class="form-field"><label>Crop Type</label><select id="add-crop-type"><option>Tomato</option><option>Mango</option><option>Onion</option><option>Rice</option><option>Banana</option><option>Coconut</option><option>Chilli</option><option>Groundnut</option></select></div>
+      <div class="form-field"><label>Variety</label><input type="text" placeholder="e.g. Hybrid, PKM-1, Country"/></div>
+      <div class="form-field"><label>Quantity (kg)</label><input type="number" placeholder="e.g. 1000"/></div>
+      <div class="form-field"><label>Quality Grade</label><select><option>A Grade</option><option>B Grade</option><option>C Grade</option></select></div>
+      <div class="form-field"><label>Harvest Date</label><input type="date"/></div>
+      <div class="form-field"><label>Expected Shelf Life (days)</label><input type="number" placeholder="e.g. 7"/></div>
+    </div>
+  </div>
+  <div class="form-section">
+    <div class="form-section-title">📍 Farm & Location</div>
+    <div class="form-grid">
+      <div class="form-field"><label>Farm Location</label><input type="text" placeholder="Village, Taluk"/></div>
+      <div class="form-field"><label>District</label><select><option>Coimbatore</option><option>Salem</option><option>Erode</option><option>Tiruppur</option><option>Madurai</option></select></div>
+      <div class="form-field"><label>Soil Type</label><select><option>Red Soil</option><option>Black Soil</option><option>Alluvial</option><option>Sandy</option></select></div>
+      <div class="form-field"><label>Irrigation</label><select><option>Drip Irrigation</option><option>Canal</option><option>Bore Well</option><option>Rain-fed</option></select></div>
+    </div>
+  </div>
+  <div class="form-section">
+    <div class="form-section-title">💰 Pricing & Market</div>
+    <div class="form-grid">
+      <div class="form-field"><label>Expected Price (₹/kg)</label><input type="number" placeholder="e.g. 25"/></div>
+      <div class="form-field"><label>Minimum Price (₹/kg)</label><input type="number" placeholder="e.g. 18"/></div>
+      <div class="form-field"><label>Preferred Market</label><select><option>Chennai Koyambedu</option><option>Coimbatore APMC</option><option>Salem</option><option>Madurai</option></select></div>
+      <div class="form-field"><label>Organic Certified</label><select><option>No</option><option>Yes — PGS India</option><option>Yes — NPOP</option></select></div>
+    </div>
+  </div>
+  <div style="display:flex;gap:12px;flex-wrap:wrap">
+    <button class="btn btn-primary" onclick="submitCrop()" style="font-size:15px;padding:12px 28px">🌾 Add Crop & Get AI Recommendations</button>
+    <button class="btn btn-secondary" onclick="showPage('dashboard')">Cancel</button>
+  </div>
+</div>
+
+<!-- ======== CHATBOT ======== -->
+<div class="page" id="page-chatbot">
+  <div class="page-header">
+    <div class="page-title">💬 AI Farming Assistant</div>
+    <div class="page-sub">Ask in Tamil or English · Voice enabled · Powered by Claude AI</div>
+    <div class="page-actions">
+      <div class="lang-toggle">
+        <button class="lang-btn active" onclick="setLang('en', this)">English</button>
+        <button class="lang-btn" onclick="setLang('ta', this)">தமிழ்</button>
+      </div>
+    </div>
+  </div>
+  <div class="chat-quick">
+    <button onclick="chatQuick('What is the best time to sell tomato?')">Best time to sell tomato?</button>
+    <button onclick="chatQuick('Will mango price increase this week?')">Mango price forecast?</button>
+    <button onclick="chatQuick('En tomato epdi sell panna best?')">En tomato epdi sell panna?</button>
+    <button onclick="chatQuick('Which market gives best price for onion?')">Best onion market?</button>
+    <button onclick="chatQuick('Rain forecast for tomorrow — should I delay shipment?')">Delay shipment tomorrow?</button>
+    <button onclick="chatQuick('Suggest crop rotation for my red soil farm in Coimbatore')">Crop rotation suggestion?</button>
+  </div>
+  <div class="chat-wrap">
+    <div class="chat-messages" id="chatMsgs">
+      <div class="chat-msg">
+        <div class="chat-avatar-wrap chat-avatar-bot">🤖</div>
+        <div class="chat-bubble chat-bubble-bot">
+          <strong>வணக்கம்! Vanakkam!</strong> I'm your AgriFlow AI Assistant, powered by Claude AI.<br><br>
+          Ask me anything about crop prices, weather, logistics, sell/store decisions, pest management, or market predictions — in Tamil or English! 🌾
+        </div>
+      </div>
+    </div>
+    <div class="chat-input-row">
+      <button class="voice-mic" id="voiceMic" onclick="toggleVoice()" title="Voice input">🎤</button>
+      <input type="text" class="chat-input" id="chatInput" placeholder="Type your question... / உங்கள் கேள்வியை தட்டச்சு செய்யுங்கள்" onkeydown="if(event.key==='Enter')sendChat()"/>
+      <button class="chat-send" onclick="sendChat()">➤</button>
+    </div>
+  </div>
+</div>
+
+<!-- ======== BLOCKCHAIN ======== -->
+<div class="page" id="page-blockchain">
+  <div class="page-header">
+    <div class="page-title">🔗 Blockchain Transparency</div>
+    <div class="page-sub">Immutable product origin tracking and supply chain verification</div>
+  </div>
+  <div class="grid-2" style="margin-bottom:24px">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">🔍 Track Product Origin</div>
+      </div>
+      <div class="card-body">
+        <div class="form-field" style="margin-bottom:12px">
+          <label>Product Batch ID</label>
+          <input type="text" id="batchInput" placeholder="e.g. TN-MNG-2024-001" value="TN-MNG-2024-001"/>
+        </div>
+        <button class="btn btn-primary" onclick="traceProduct()">🔍 Trace Origin</button>
+      </div>
+    </div>
+    <div class="stat-card" style="color:var(--jade)">
+      <div class="stat-icon">🔗</div>
+      <div class="stat-label">Verified Records</div>
+      <div class="stat-val">1,284</div>
+      <div class="stat-trend stat-up">↑ 48 added today</div>
+    </div>
+  </div>
+  <div class="card" id="chainContainer">
+    <div class="card-header"><div class="card-title">⛓ Supply Chain Ledger</div></div>
+    <div class="card-body">
+      <div class="chain-blocks" id="chainBlocks"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ======== SUSTAINABILITY ======== -->
+<div class="page" id="page-sustainability">
+  <div class="page-header">
+    <div class="page-title">🌱 Sustainability Tracker</div>
+    <div class="page-sub">Carbon footprint, eco-routing, and green farming metrics</div>
+  </div>
+  <div class="grid-4" style="margin-bottom:24px">
+    <div class="stat-card" style="color:var(--jade)">
+      <div class="stat-icon">🌿</div>
+      <div class="stat-label">CO₂ Saved</div>
+      <div class="stat-val">284 kg</div>
+      <div class="stat-trend stat-up">↑ This month</div>
+    </div>
+    <div class="stat-card" style="color:var(--sky)">
+      <div class="stat-icon">💧</div>
+      <div class="stat-label">Water Saved</div>
+      <div class="stat-val">12,400 L</div>
+      <div class="stat-trend stat-up">↑ Drip irrigation</div>
+    </div>
+    <div class="stat-card" style="color:var(--amber)">
+      <div class="stat-icon">⛽</div>
+      <div class="stat-label">Fuel Saved</div>
+      <div class="stat-val">340 L</div>
+      <div class="stat-trend stat-up">↑ Smart routing</div>
+    </div>
+    <div class="stat-card" style="color:var(--jade)">
+      <div class="stat-icon">♻️</div>
+      <div class="stat-label">Eco Score</div>
+      <div class="stat-val">78/100</div>
+      <div class="stat-trend stat-up">↑ +5 this month</div>
+    </div>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header"><div class="card-title">🌿 Carbon Footprint Calculator</div></div>
+      <div class="card-body">
+        <div style="display:flex;flex-direction:column;gap:12px;font-size:13px">
+          <div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:4px"><span>Transport Emissions</span><span>142 kg CO₂</span></div>
+            <div class="sustain-meter"><div class="sustain-fill" style="width:65%;background:linear-gradient(90deg,#fbbf24,#ef4444)"></div></div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:4px"><span>Cold Storage Energy</span><span>38 kg CO₂</span></div>
+            <div class="sustain-meter"><div class="sustain-fill" style="width:20%;background:linear-gradient(90deg,#fbbf24,#ef4444)"></div></div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:4px"><span>Farm Operations</span><span>64 kg CO₂</span></div>
+            <div class="sustain-meter"><div class="sustain-fill" style="width:35%;background:linear-gradient(90deg,#fbbf24,#ef4444)"></div></div>
+          </div>
+          <div style="background:var(--parchment);border-radius:9px;padding:10px;margin-top:4px">
+            <span class="eco-tag">🌱 284 kg saved vs conventional farming</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">🌱 AI Farming Suggestions</div></div>
+      <div class="card-body" style="display:flex;flex-direction:column;gap:10px;font-size:13px">
+        <div style="background:var(--parchment);border-radius:9px;padding:12px">
+          <strong>💧 Irrigation:</strong> Switch to drip irrigation to save 40% water. AI estimates ₹8,000/month savings.
+        </div>
+        <div style="background:var(--parchment);border-radius:9px;padding:12px">
+          <strong>🌱 Crop Rotation:</strong> After tomato harvest, plant groundnut to restore nitrogen. Improves next yield by 25%.
+        </div>
+        <div style="background:var(--parchment);border-radius:9px;padding:12px">
+          <strong>🚛 Green Route:</strong> Via Erode saves 18 kg CO₂ vs NH44 route to Chennai.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======== ANALYTICS PAGE ======== -->
+<div class="page" id="page-analytics">
+  <div class="page-header">
+    <div class="page-title">📉 Analytics Dashboard</div>
+    <div class="page-sub">Deep insights into your supply chain performance and revenue trends</div>
+  </div>
+  <div class="grid-4" style="margin-bottom:24px">
+    <div class="stat-card" style="color:var(--jade)"><div class="stat-icon">💰</div><div class="stat-label">Total Revenue</div><div class="stat-val">₹14.8L</div><div class="stat-trend stat-up">↑ 24% YTD</div></div>
+    <div class="stat-card" style="color:var(--amber)"><div class="stat-icon">📦</div><div class="stat-label">Total Sold (MT)</div><div class="stat-val">48.2</div><div class="stat-trend stat-up">↑ 18% YTD</div></div>
+    <div class="stat-card" style="color:var(--sunset)"><div class="stat-icon">🗑</div><div class="stat-label">Wastage Reduced</div><div class="stat-val">32%</div><div class="stat-trend stat-up">↑ AI decisions</div></div>
+    <div class="stat-card" style="color:var(--sky)"><div class="stat-icon">🤝</div><div class="stat-label">Direct Buyers</div><div class="stat-val">18</div><div class="stat-trend stat-up">↑ No middlemen</div></div>
+  </div>
+  <div class="analytics-card" style="margin-bottom:20px">
+    <div class="chart-tabs">
+      <button class="chart-tab active" onclick="switchAnalyticsTab('revenue', this)">Revenue</button>
+      <button class="chart-tab" onclick="switchAnalyticsTab('volume', this)">Volume</button>
+      <button class="chart-tab" onclick="switchAnalyticsTab('profit', this)">Profit Margin</button>
+    </div>
+    <div style="position:relative;height:260px"><canvas id="chartAnalytics" role="img" aria-label="Analytics trend chart">Analytics chart</canvas></div>
+  </div>
+  <div class="grid-2">
+    <div class="analytics-card">
+      <div style="font-size:14px;font-weight:600;color:var(--muted);margin-bottom:14px">Revenue by Crop</div>
+      <div style="position:relative;height:220px"><canvas id="chartCropRevenue" role="img" aria-label="Revenue by crop pie chart">Revenue by crop</canvas></div>
+    </div>
+    <div class="analytics-card">
+      <div style="font-size:14px;font-weight:600;color:var(--muted);margin-bottom:14px">Warehouse Capacity Utilization</div>
+      <div style="display:flex;flex-direction:column;gap:12px;font-size:13px">
+        <div><div style="display:flex;justify-content:space-between;margin-bottom:4px"><span>Coimbatore Warehouse</span><span style="font-weight:600">84%</span></div><div class="progress-bar"><div class="progress-fill fill-red" style="width:84%"></div></div></div>
+        <div><div style="display:flex;justify-content:space-between;margin-bottom:4px"><span>Salem Cold Storage</span><span style="font-weight:600">56%</span></div><div class="progress-bar"><div class="progress-fill fill-amber" style="width:56%"></div></div></div>
+        <div><div style="display:flex;justify-content:space-between;margin-bottom:4px"><span>Madurai Warehouse</span><span style="font-weight:600">38%</span></div><div class="progress-bar"><div class="progress-fill fill-green" style="width:38%"></div></div></div>
+        <div><div style="display:flex;justify-content:space-between;margin-bottom:4px"><span>Chennai Cold Store</span><span style="font-weight:600">72%</span></div><div class="progress-bar"><div class="progress-fill fill-amber" style="width:72%"></div></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</main>
+
+<script>
+// =================== DATA ===================
+const MARKET_DATA = [
+  { crop: '🍅 Tomato', price: 18, prev: 19.6, market: 'Chennai Koyambedu', rec: 'store', qty: '↓ Oversupply', trend: -8.2 },
+  { crop: '🥭 Mango', price: 85, prev: 75.9, market: 'Bangalore APMC', rec: 'sell', qty: '↑ High demand', trend: 12.0 },
+  { crop: '🧅 Onion', price: 32, prev: 30.5, market: 'Salem Market', rec: 'sell', qty: '→ Stable', trend: 4.9 },
+  { crop: '🌾 Rice', price: 38, prev: 38.1, market: 'Madurai Market', rec: 'store', qty: '→ Stable', trend: -0.3 },
+  { crop: '🍌 Banana', price: 22, prev: 19.8, market: 'Coimbatore APMC', rec: 'sell', qty: '↑ Season peak', trend: 11.1 },
+  { crop: '🥥 Coconut', price: 28, prev: 27.2, market: 'Tiruppur Market', rec: 'wait', qty: '↑ Rising', trend: 2.9 },
+  { crop: '🌶 Chilli', price: 95, prev: 104.5, market: 'Chennai APMC', rec: 'store', qty: '↓ Surplus', trend: -9.1 },
+  { crop: '🥜 Groundnut', price: 62, prev: 60.1, market: 'Erode Market', rec: 'sell', qty: '→ Normal', trend: 3.2 },
+];
+// ================== YOUR NEW CODE ==================
+
+function getResponse(input) {
+  input = input.toLowerCase();
+
+  const isTamil = /[அ-ஹ]/.test(input);
+
+  if (input.includes("tomato") || input.includes("தக்காளி")) {
+    return isTamil
+      ? "இன்று சென்னை தக்காளி விலை ₹30/kg"
+      : "Today tomato price is ₹30/kg";
+  }
+
+  if (input.includes("onion") || input.includes("வெங்காயம்")) {
+    return isTamil
+      ? "இன்று வெங்காயம் விலை ₹32/kg"
+      : "Today onion price is ₹32/kg";
+  }
+
+  return isTamil
+    ? "தகவல் கிடைக்கவில்லை"
+    : "No data available";
+}
+
+function handleSearch() {
+  const input = document.getElementById("userInput").value;
+  const output = getResponse(input);
+
+  document.getElementById("outputBox").innerText = output;
+}
+const WEEKLY_WEATHER = [
+  { day: 'Thu', icon: '☀️', high: 34, low: 24, rain: '0%' },
+  { day: 'Fri', icon: '🌧', high: 29, low: 22, rain: '70%' },
+  { day: 'Sat', icon: '⛅', high: 31, low: 23, rain: '30%' },
+  { day: 'Sun', icon: '☀️', high: 36, low: 25, rain: '5%' },
+  { day: 'Mon', icon: '☀️', high: 38, low: 26, rain: '2%' },
+  { day: 'Tue', icon: '🌤', high: 35, low: 24, rain: '15%' },
+  { day: 'Wed', icon: '⛅', high: 32, low: 23, rain: '25%' },
+];
+
+const MARKETPLACE_CROPS = [
+  { emoji: '🍅', name: 'Fresh Tomato', farmer: 'Ravi Kumar, Coimbatore', qty: '2000 kg', price: 20, grade: 'A', cert: 'Organic', distance: '45 km', bg: '#fef2f2' },
+  { emoji: '🥭', name: 'Alphonso Mango', farmer: 'Selvam K., Krishnagiri', qty: '500 kg', price: 120, grade: 'A', cert: 'Export Quality', distance: '128 km', bg: '#fef9ec' },
+  { emoji: '🧅', name: 'Nasik Onion', farmer: 'Murugan P., Salem', qty: '3000 kg', price: 35, grade: 'B', cert: 'Standard', distance: '92 km', bg: '#f9f4fe' },
+  { emoji: '🍌', name: 'Nendran Banana', farmer: 'Suresh R., Coimbatore', qty: '1200 kg', price: 25, grade: 'A', cert: 'Organic', distance: '12 km', bg: '#fffbeb' },
+  { emoji: '🥥', name: 'Fresh Coconut', farmer: 'Arjun S., Pollachi', qty: '5000 pcs', price: 30, grade: 'A', cert: 'Standard', distance: '38 km', bg: '#f0fdf4' },
+  { emoji: '🌶', name: 'Guntur Chilli', farmer: 'Ramesh V., Erode', qty: '800 kg', price: 98, grade: 'A', cert: 'Premium', distance: '74 km', bg: '#fef2f2' },
+];
+
+const BLOCKCHAIN_CHAIN = [
+  { step: '🌱 Farm Origin', time: 'Apr 18, 2026 · 06:30 AM', detail: 'Harvested by Murugan K., Coimbatore · 500 kg Alphonso Mango · Certified Organic', hash: '0x4a8f2c9d3e1b7f6a...', verified: true },
+  { step: '🧪 Quality Check', time: 'Apr 18, 2026 · 11:00 AM', detail: 'Grade A · Pesticide-free certified · Moisture 14% · Brix 18.5', hash: '0x7b3e9a2d5c8f1g4h...', verified: true },
+  { step: '❄️ Cold Storage Entry', time: 'Apr 18, 2026 · 02:00 PM', detail: 'KRS Cold Storage, Coimbatore · Temp 4°C · Humidity 85%', hash: '0x2c6f8b1d4e9a3j7k...', verified: true },
+  { step: '🚛 Transport Dispatch', time: 'Apr 20, 2026 · 05:00 AM', detail: 'Truck TN58-AB1234 · Driver: Karthik R. · Temp sensor active', hash: '0x9d1a4c7f2e8b3m5n...', verified: true },
+  { step: '🏪 Market Delivery', time: 'Apr 20, 2026 · 12:30 PM', detail: 'Bangalore APMC · Delivered to Ramesh Traders · ₹85/kg · Payment settled', hash: '0x1e5b8c3f6a9d2p4q...', verified: true },
+];
+
+// =================== INIT ===================
+window.addEventListener('load', () => {
+  setTimeout(() => { document.getElementById('splash').classList.add('gone'); initApp(); }, 2000);
+});
+
+function initApp() {
+  renderDashboardTable();
+  renderFullMarketTable();
+  renderWeeklyForecast();
+  renderMarketplace();
+  renderBlockchain();
+  renderRiskTable();
+  initCharts();
+  initMap();
+  scheduleNotifications();
+}
+
+// =================== NAVIGATION ===================
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + id)?.classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => {
+    if (n.textContent.trim().toLowerCase().includes(id.replace('-', ' ').split(' ')[0])) n.classList.add('active');
+  });
+  // init page-specific stuff
+  if (id === 'tracking') { setTimeout(() => leafMap?.invalidateSize(), 150); }
+  if (id === 'analytics') { setTimeout(initAnalyticsCharts, 100); }
+  if (id === 'market') { setTimeout(initMarketChart, 100); }
+  if (id === 'forecast') { setTimeout(initForecastCharts, 100); }
+  if (id === 'risk') { setTimeout(initRiskChart, 100); }
+  if (id === 'marketplace') { setTimeout(initCompetitionChart, 100); }
+  window.scrollTo(0,0);
+  // Mobile
+  if (window.innerWidth < 900) { document.getElementById('sidebar').classList.remove('open'); document.getElementById('sidebarOverlay').classList.remove('show'); }
+}
+
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('sidebarOverlay').classList.toggle('show');
+}
+
+// =================== RENDER FUNCTIONS ===================
+function renderDashboardTable() {
+  const tbody = document.getElementById('dashMarketTable');
+  if (!tbody) return;
+  tbody.innerHTML = MARKET_DATA.slice(0, 6).map(row => `
+    <tr>
+      <td><span class="crop-tag"><span class="crop-emoji">${row.crop.split(' ')[0]}</span>${row.crop.split(' ').slice(1).join(' ')}</span></td>
+      <td style="font-weight:600">₹${row.price}/kg</td>
+      <td class="${row.trend > 0 ? 'price-up' : row.trend < 0 ? 'price-down' : 'price-neutral'}">${row.trend > 0 ? '↑' : row.trend < 0 ? '↓' : '→'} ${Math.abs(row.trend).toFixed(1)}%</td>
+      <td>${row.market}</td>
+      <td><span class="rec-badge ${row.rec === 'sell' ? 'rec-sell' : row.rec === 'store' ? 'rec-store' : 'rec-wait'}">${row.rec.toUpperCase()}</span></td>
+    </tr>
+  `).join('');
+}
+
+function renderFullMarketTable() {
+  const tbl = document.getElementById('fullMarketTable');
+  if (!tbl) return;
+  tbl.innerHTML = `<thead><tr><th>Crop</th><th>Price (₹/kg)</th><th>24h Change</th><th>Best Market</th><th>Demand</th><th>AI Recommendation</th></tr></thead>
+  <tbody>${MARKET_DATA.map(row => `
+    <tr>
+      <td><span class="crop-tag">${row.crop}</span></td>
+      <td style="font-weight:600">₹${row.price}</td>
+      <td class="${row.trend > 0 ? 'price-up' : row.trend < 0 ? 'price-down' : 'price-neutral'}">${row.trend > 0 ? '↑' : row.trend < 0 ? '↓' : '→'} ${Math.abs(row.trend).toFixed(1)}%</td>
+      <td>${row.market}</td>
+      <td>${row.qty}</td>
+      <td><span class="rec-badge ${row.rec === 'sell' ? 'rec-sell' : row.rec === 'store' ? 'rec-store' : 'rec-wait'}">${row.rec.toUpperCase()}</span></td>
+    </tr>`).join('')}</tbody>`;
+}
+
+function renderWeeklyForecast() {
+  const el = document.getElementById('weeklyForecast');
+  if (!el) return;
+  el.innerHTML = WEEKLY_WEATHER.map(d => `
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px">
+      <span style="width:36px;font-weight:600">${d.day}</span>
+      <span style="font-size:20px">${d.icon}</span>
+      <span>${d.high}° / ${d.low}°</span>
+      <span style="color:${parseFloat(d.rain) > 40 ? 'var(--sky)' : 'var(--muted)'}">${d.rain} rain</span>
+    </div>
+  `).join('');
+}
+
+function renderMarketplace() {
+  const grid = document.getElementById('marketplace-grid');
+  if (!grid) return;
+  grid.innerHTML = MARKETPLACE_CROPS.map(c => `
+    <div class="crop-card">
+      <div class="crop-card-header">
+        <div class="crop-img" style="background:${c.bg}">${c.emoji}</div>
+        <div class="crop-info">
+          <h3>${c.name}</h3>
+          <p>${c.farmer}</p>
+        </div>
+      </div>
+      <div class="crop-card-body">
+        <div class="crop-price">₹${c.price}<span>/kg</span></div>
+        <div class="crop-meta">
+          <span>📦 ${c.qty}</span>
+          <span>📍 ${c.distance}</span>
+        </div>
+        <div class="tag-row">
+          <span class="badge badge-green">${c.grade} Grade</span>
+          <span class="badge badge-blue">${c.cert}</span>
+        </div>
+      </div>
+      <div class="crop-card-footer">
+        <button class="connect-btn" onclick="showToast('📞 Connected with ${c.farmer}! Direct WhatsApp link sent.','green')">Connect Now</button>
+        <button class="detail-btn" onclick="showToast('📋 Viewing ${c.name} details...','blue')">Details</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderBlockchain() {
+  const container = document.getElementById('chainBlocks');
+  if (!container) return;
+  container.innerHTML = BLOCKCHAIN_CHAIN.map(b => `
+    <div class="chain-block">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px">
+        <strong style="font-size:14px">${b.step}</strong>
+        <span class="chain-verified">✓ Verified</span>
+      </div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:4px">${b.time}</div>
+      <div style="font-size:13px;margin-bottom:6px">${b.detail}</div>
+      <div class="chain-hash">Hash: ${b.hash}</div>
+    </div>
+  `).join('');
+}
+
+function renderRiskTable() {
+  const tbl = document.getElementById('riskTable');
+  if (!tbl) return;
+  const risks = [
+    { crop: '🍅 Tomato', spoilage: 72, priceDrop: 65, delay: 28, overall: 'High', action: 'Sell Immediately' },
+    { crop: '🥭 Mango', spoilage: 45, priceDrop: 18, delay: 40, overall: 'Medium', action: 'Sell This Week' },
+    { crop: '🧅 Onion', spoilage: 20, priceDrop: 30, delay: 22, overall: 'Low', action: 'Hold 5 Days' },
+    { crop: '🍌 Banana', spoilage: 80, priceDrop: 25, delay: 35, overall: 'High', action: 'Sell Within 24h' },
+    { crop: '🌶 Chilli', spoilage: 15, priceDrop: 55, delay: 18, overall: 'Medium', action: 'Store Dry' },
+  ];
+  tbl.innerHTML = `<thead><tr><th>Crop</th><th>Spoilage Risk</th><th>Price Drop Risk</th><th>Delay Risk</th><th>Overall</th><th>Action</th></tr></thead>
+  <tbody>${risks.map(r => `<tr>
+    <td>${r.crop}</td>
+    <td><span class="badge ${r.spoilage > 60 ? 'badge-red' : r.spoilage > 35 ? 'badge-amber' : 'badge-green'}">${r.spoilage}%</span></td>
+    <td><span class="badge ${r.priceDrop > 50 ? 'badge-red' : r.priceDrop > 30 ? 'badge-amber' : 'badge-green'}">${r.priceDrop}%</span></td>
+    <td><span class="badge ${r.delay > 50 ? 'badge-red' : r.delay > 25 ? 'badge-amber' : 'badge-green'}">${r.delay}%</span></td>
+    <td><span class="badge ${r.overall === 'High' ? 'badge-red' : r.overall === 'Medium' ? 'badge-amber' : 'badge-green'}">${r.overall}</span></td>
+    <td style="font-size:12px;font-weight:500">${r.action}</td>
+  </tr>`).join('')}</tbody>`;
+}
+
+function traceProduct() {
+  renderBlockchain();
+  showToast('🔍 Traced TN-MNG-2024-001 — 5 verified checkpoints found.', 'green');
+}
+
+function submitCrop() {
+  const crop = document.getElementById('add-crop-type').value;
+  showToast(`🌾 ${crop} crop added! Getting AI recommendations...`, 'green');
+  setTimeout(() => { showPage('ai-engine'); showToast('🧠 AI analysis ready for your ' + crop, 'blue'); }, 1500);
+}
+
+// =================== CHARTS ===================
+let chartsInit = {};
+
+function initCharts() {
+  // Price chart (dashboard)
+  const ctx1 = document.getElementById('chartPrice');
+  if (ctx1 && !chartsInit.price) {
+    chartsInit.price = new Chart(ctx1, {
+      type: 'line',
+      data: {
+        labels: ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
+        datasets: [
+          { label: 'Tomato', data: [22,20,21,18,17,18,18], borderColor: '#e85c30', backgroundColor: 'rgba(232,92,48,.1)', tension: .4, fill: true, borderWidth: 2 },
+          { label: 'Mango', data: [70,74,76,80,82,84,85], borderColor: '#1a9e6e', backgroundColor: 'rgba(26,158,110,.08)', tension: .4, fill: true, borderWidth: 2 },
+          { label: 'Onion', data: [28,29,31,30,32,33,32], borderColor: '#e8a130', backgroundColor: 'rgba(232,161,48,.08)', tension: .4, borderWidth: 2 },
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: false, grid: { color: 'rgba(0,0,0,.05)' } }, x: { grid: { display: false } } } }
+    });
+  }
+  // Demand chart (dashboard)
+  const ctx2 = document.getElementById('chartDemand');
+  if (ctx2 && !chartsInit.demand) {
+    chartsInit.demand = new Chart(ctx2, {
+      type: 'bar',
+      data: {
+        labels: ['Tomato','Mango','Onion','Rice','Banana','Chilli'],
+        datasets: [
+          { label: 'Demand', data: [85,95,72,60,88,45], backgroundColor: '#1a9e6e' },
+          { label: 'Supply', data: [110,70,75,80,80,55], backgroundColor: '#e8a130' },
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,.05)' } }, x: { grid: { display: false } } } }
+    });
+  }
+}
+
+function initMarketChart() {
+  const ctx = document.getElementById('chartForecast');
+  if (!ctx || chartsInit.forecast) return;
+  chartsInit.forecast = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: ['D1','D2','D3','D4','D5','D6','D7','D8','D9','D10','D11','D12','D13','D14'],
+      datasets: [
+        { label: 'Tomato', data: [18,17,16,15,16,17,19,20,18,17,16,18,19,20], borderColor: '#e85c30', tension: .4, borderWidth: 2, borderDash: [4,4] },
+        { label: 'Mango', data: [85,87,88,90,92,88,85,83,86,89,91,90,88,87], borderColor: '#1a9e6e', tension: .4, borderWidth: 2 },
+        { label: 'Onion', data: [32,33,32,34,35,34,33,35,36,37,36,35,34,35], borderColor: '#e8a130', tension: .4, borderWidth: 2 },
+      ]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: false } } }
+  });
+}
+
+function initForecastCharts() {
+  const ctx = document.getElementById('chartMultiCrop');
+  if (!ctx || chartsInit.multicrop) return;
+  chartsInit.multicrop = new Chart(ctx, {
+    type: 'radar',
+    data: {
+      labels: ['Demand','Price Growth','Market Supply','Export Potential','Risk Level','Profit Margin'],
+      datasets: [
+        { label: 'Mango', data: [92,85,40,88,25,78], borderColor: '#1a9e6e', backgroundColor: 'rgba(26,158,110,.15)' },
+        { label: 'Tomato', data: [74,30,85,20,72,35], borderColor: '#e85c30', backgroundColor: 'rgba(232,92,48,.1)' },
+        { label: 'Onion', data: [58,50,60,30,38,55], borderColor: '#e8a130', backgroundColor: 'rgba(232,161,48,.1)' },
+      ]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+  });
+}
+
+function initRiskChart() {
+  const ctx = document.getElementById('chartRisk');
+  if (!ctx || chartsInit.risk) return;
+  chartsInit.risk = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: ['Today','Day 2','Day 3','Day 4','Day 5','Day 6','Day 7'],
+      datasets: [
+        { label: 'Tomato Price Risk', data: [35,45,58,72,68,55,50], borderColor: '#e85c30', tension: .4, borderWidth: 2, fill: true, backgroundColor: 'rgba(232,92,48,.08)' },
+        { label: 'Mango Spoilage Risk', data: [20,28,35,42,38,30,25], borderColor: '#e8a130', tension: .4, borderWidth: 2 },
+      ]
+    },
+    options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 100 } } }
+  });
+}
+
+let analyticsChart;
+function initAnalyticsCharts() {
+  const ctx = document.getElementById('chartAnalytics');
+  if (!ctx) return;
+  if (analyticsChart) { analyticsChart.destroy(); }
+  analyticsChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
+      datasets: [{
+        label: 'Revenue (₹ Lakhs)',
+        data: [0.8,1.1,1.4,1.8,2.1,1.6,1.3,1.8,2.0,1.5,1.7,2.4],
+        backgroundColor: '#1a9e6e', borderRadius: 6,
+      }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,.05)' } }, x: { grid: { display: false } } } }
+  });
+
+  const ctx2 = document.getElementById('chartCropRevenue');
+  if (ctx2 && !chartsInit.croprev) {
+    chartsInit.croprev = new Chart(ctx2, {
+      type: 'doughnut',
+      data: {
+        labels: ['Mango','Tomato','Onion','Rice','Banana','Others'],
+        datasets: [{ data: [35,22,18,10,8,7], backgroundColor: ['#1a9e6e','#e85c30','#e8a130','#1a7fd4','#4dcfa0','#8ab09a'], borderWidth: 2, borderColor: '#fff' }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 12 } } } }
+    });
+  }
+}
+
+function switchAnalyticsTab(type, btn) {
+  document.querySelectorAll('.chart-tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  const dataSets = {
+    revenue: [0.8,1.1,1.4,1.8,2.1,1.6,1.3,1.8,2.0,1.5,1.7,2.4],
+    volume: [4.2,5.1,6.4,7.8,8.2,6.6,5.3,7.8,8.0,5.5,6.7,9.4],
+    profit: [18,22,28,35,38,30,26,34,36,29,32,42],
+  };
+  if (analyticsChart) {
+    analyticsChart.data.datasets[0].data = dataSets[type];
+    analyticsChart.data.datasets[0].label = type.charAt(0).toUpperCase() + type.slice(1);
+    analyticsChart.update();
+  }
+}
+
+function initCompetitionChart() {
+  const ctx = document.getElementById('chartCompetition');
+  if (!ctx || chartsInit.competition) return;
+  chartsInit.competition = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ['Koyambedu', 'Bangalore APMC', 'Salem', 'Madurai', 'Coimbatore APMC'],
+      datasets: [
+        { label: 'Mango ₹/kg', data: [85, 92, 78, 80, 82], backgroundColor: '#1a9e6e', borderRadius: 4 },
+        { label: 'Tomato ₹/kg', data: [18, 20, 16, 17, 19], backgroundColor: '#e85c30', borderRadius: 4 },
+        { label: 'Onion ₹/kg', data: [32, 34, 35, 30, 31], backgroundColor: '#e8a130', borderRadius: 4 },
+      ]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,.05)' } }, x: { grid: { display: false } } } }
+  });
+}
+
+// =================== MAP ===================
+let leafMap, trackMarker, trackInterval;
+
+// Full route: Coimbatore → Salem → Vellore → Chennai
+const TRUCK_ROUTE = [
+  [11.0168, 76.9558],
+  [11.35,   77.45  ],
+  [11.6643, 78.1460],
+  [12.0,    78.7   ],
+  [12.9716, 79.1585],
+  [13.0827, 80.2707]
+];
+let truckStep = 0;
+let movingInterval = null;
+
+function initMap() {
+  const el = document.getElementById('leaf-map');
+  if (!el || leafMap) return;
+
+  leafMap = L.map('leaf-map').setView([12.0, 78.5], 7);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(leafMap);
+
+  // Draw full route line
+  L.polyline(TRUCK_ROUTE, { color: '#1a9e6e', weight: 4, dashArray: '10, 8', opacity: 0.85 }).addTo(leafMap);
+
+  // Start & End markers
+  const startIcon = L.divIcon({ html: '<div style="font-size:22px">🏡</div>', iconSize:[28,28], iconAnchor:[14,14] });
+  const endIcon   = L.divIcon({ html: '<div style="font-size:22px">🏪</div>', iconSize:[28,28], iconAnchor:[14,14] });
+  L.marker(TRUCK_ROUTE[0], { icon: startIcon }).addTo(leafMap).bindPopup('<b>Origin: Coimbatore Farm</b><br>🍅 500 kg Tomatoes loaded');
+  L.marker(TRUCK_ROUTE[TRUCK_ROUTE.length-1], { icon: endIcon }).addTo(leafMap).bindPopup('<b>Destination: Chennai Koyambedu</b><br>📦 Expected delivery: 6 AM');
+
+  // Extra market pins
+  const extras = [
+    [11.6643, 78.1460, 'Salem Market 🏪'],
+    [12.9716, 79.1585, 'Vellore Market 🏪']
+  ];
+  extras.forEach(([lat,lng,name]) => {
+    L.marker([lat,lng], { icon: L.divIcon({ html:'<div style="font-size:20px">🏪</div>', iconSize:[24,24] }) })
+      .addTo(leafMap).bindPopup(name);
+  });
+
+  // Moving truck marker
+  const truckIcon = L.divIcon({
+    html: '<div style="font-size:28px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.35))">🚛</div>',
+    iconSize: [36,36], iconAnchor: [18,18]
+  });
+  truckStep = 0;
+  trackMarker = L.marker(TRUCK_ROUTE[0], { icon: truckIcon }).addTo(leafMap);
+  trackMarker.bindPopup('<b>🚛 Truck delivering tomatoes to Chennai</b><br>📦 500 kg · ₹30/kg<br>🕐 ETA: 3h 20min').openPopup();
+
+  // Auto-move every 3 seconds
+  if (movingInterval) clearInterval(movingInterval);
+  movingInterval = setInterval(() => {
+    truckStep = (truckStep + 1) % TRUCK_ROUTE.length;
+    const pos = TRUCK_ROUTE[truckStep];
+    trackMarker.setLatLng(pos);
+    trackMarker.setPopupContent('<b>🚛 Truck delivering tomatoes to Chennai</b><br>📍 ' + getTruckLabel(truckStep) + '<br>📦 500 kg · ₹30/kg<br>🕐 ETA: ' + getTruckETA(truckStep));
+    // Smooth pan
+    leafMap.panTo(pos, { animate: true, duration: 1.5 });
+    // Update tracking panel if visible
+    const locEl = document.getElementById('track-loc');
+    const progEl = document.getElementById('track-progress');
+    if (locEl) locEl.textContent = getTruckLabel(truckStep);
+    if (progEl) progEl.style.width = Math.round((truckStep / (TRUCK_ROUTE.length-1)) * 100) + '%';
+  }, 3000);
+}
+
+function getTruckLabel(step) {
+  const labels = ['Coimbatore Farm','Erode Bypass','Salem','Villupuram','Vellore','Koyambedu Market'];
+  return labels[step] || 'En Route';
+}
+function getTruckETA(step) {
+  const etas = ['3h 20min','2h 50min','2h 10min','1h 35min','55min','Arrived!'];
+  return etas[step] || '—';
+}
+
+let trackPos = 0;
+const trackPath = TRUCK_ROUTE;
+const trackLabels = ['Coimbatore Farm','Erode Bypass','Salem','Villupuram','Vellore','Koyambedu Market'];
+
+function simulateDelay() {
+  document.getElementById('track-status').textContent = '⚠️ Delayed';
+  document.getElementById('track-status').className = 'badge badge-amber';
+  document.getElementById('track-eta').textContent = '4h 50min';
+  document.getElementById('track-eta').style.color = 'var(--amber)';
+  showToast('🚨 Delay Alert: Heavy traffic on NH44. AI suggests NH45 via Vellore. +1h 30min delay.', 'amber');
+  if (trackMarker && truckStep < TRUCK_ROUTE.length - 1) {
+    truckStep++;
+    trackMarker.setLatLng(TRUCK_ROUTE[truckStep]);
+    if (leafMap) leafMap.panTo(TRUCK_ROUTE[truckStep]);
+    const locEl = document.getElementById('track-loc');
+    const progEl = document.getElementById('track-progress');
+    if (locEl) locEl.textContent = getTruckLabel(truckStep);
+    if (progEl) progEl.style.width = Math.round((truckStep / (TRUCK_ROUTE.length-1)) * 100) + '%';
+  }
+}
+
+// =================== AI ENGINE ===================
+async function runAIEngine() {
+  const crop = document.getElementById('de-crop').value;
+  const qty = document.getElementById('de-qty').value;
+  const storage = document.getElementById('de-storage').value;
+  const market = document.getElementById('de-market').value;
+  const price = document.getElementById('de-price').value;
+  await runAIEngineCore('ai-result-box', crop, qty, 'B Grade', storage, price, '5', market, 'Clear / Sunny', 'ai-run-btn');
+}
+
+async function runAIEngineFull(prefix) {
+  const crop = document.getElementById(prefix+'-crop').value;
+  const qty = document.getElementById(prefix+'-qty').value;
+  const quality = document.getElementById(prefix+'-quality').value;
+  const storage = document.getElementById(prefix+'-storage').value;
+  const price = document.getElementById(prefix+'-price').value;
+  const days = document.getElementById(prefix+'-days').value;
+  const market = document.getElementById(prefix+'-market').value;
+  const weather = document.getElementById(prefix+'-weather').value;
+  await runAIEngineCore(prefix+'-result-box', crop, qty, quality, storage, price, days, market, weather, prefix+'-run-btn');
+}
+
+async function runAIEngineCore(resultId, crop, qty, quality, storage, price, days, market, weather, btnId) {
+  const btn = document.getElementById(btnId);
+  const resultBox = document.getElementById(resultId);
+  btn.disabled = true; btn.innerHTML = '<div class="typing-dots"><span></span><span></span><span></span></div>';
+  resultBox.className = 'ai-result show';
+  resultBox.innerHTML = '<div class="ai-thinking">🧠 AI is analyzing market data, weather, risk factors, and demand patterns...</div>';
+
+  const prompt = `You are AgriFlow AI — an expert agricultural supply chain decision engine for Indian farmers.
+
+Analyze this crop situation and give a SELL / STORE / DELAY recommendation:
+
+Crop: ${crop}
+Quantity: ${qty} kg
+Quality: ${quality}  
+Storage Available: ${storage}
+Current Market Price: ₹${price}/kg
+Days Until Spoilage: ${days} days
+Target Market: ${market}
+Weather: ${weather}
+
+Provide a JSON response with this exact structure:
+{
+  "decision": "SELL" or "STORE" or "DELAY",
+  "confidence": (number 0-100),
+  "profitPerQuintal": (estimated profit/loss in ₹ per quintal),
+  "riskScore": (number 0-100, higher = more risky),
+  "bestMarket": "market name",
+  "bestTime": "when to sell (e.g. Today, 3 days, Next week)",
+  "priceIn7Days": (predicted price in ₹/kg),
+  "spoilageRisk": (0-100),
+  "reasoning": "2-3 sentences explaining the decision in farmer-friendly language",
+  "actionSteps": ["step1", "step2", "step3"]
+}
+
+Reply ONLY with valid JSON, no other text.`;
+
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+    const data = await response.json();
+    const text = data.content?.find(b => b.type === 'text')?.text || '{}';
+    const clean = text.replace(/```json|```/g, '').trim();
+    const result = JSON.parse(clean);
+    renderAIResult(resultBox, result, crop);
+  } catch (e) {
+    // Fallback with simulated result
+    const fallback = simulateAIResult(crop, parseFloat(price), parseInt(days), weather, storage);
+    renderAIResult(resultBox, fallback, crop);
+  }
+  btn.disabled = false; btn.innerHTML = '🧠 Analyze Now';
+}
+
+function simulateAIResult(crop, price, days, weather, storage) {
+  const cropKey = crop.toLowerCase();
+  const isPerishable = ['tomato','banana','mango','papaya','cabbage'].includes(cropKey);
+  const hasStorage   = !storage.includes('No');
+  const rainRisk     = weather.includes('Rain') || weather.includes('மழை');
+
+  // Pull live market data if available
+  const dbEntry = CROP_DATABASE[cropKey];
+  const marketPrice = dbEntry ? dbEntry.markets.chennai : price;
+  const trend = dbEntry ? dbEntry.trend : 'stable';
+  const demandHigh = ['tomato','mango','onion','chili','turmeric'].includes(cropKey);
+
+  let decision, reasoning, profitPerQuintal, priceIn7Days, confidence, riskScore, bestMarket, bestTime;
+  const reasons = [];
+
+  // Dynamic decision logic
+  if (days <= 2 || (isPerishable && !hasStorage)) {
+    decision = 'SELL';
+    confidence = 92;
+    profitPerQuintal = Math.round(marketPrice * 100 * 0.88 - 750);
+    priceIn7Days = Math.round(marketPrice * 0.82); // will drop due to spoilage pressure
+    riskScore = 80;
+    bestMarket = 'Chennai Koyambedu';
+    bestTime = 'Today (Urgent)';
+    reasons.push('⚠️ Spoilage window critical (' + days + ' days)');
+    if (!hasStorage) reasons.push('❌ No cold storage available');
+    reasoning = `${crop} has only ${days} days until spoilage and no adequate cold storage. Immediate sale at ₹${marketPrice}/kg prevents total loss. Delay of even 1 day risks 20-30% quality degradation.`;
+  } else if (trend === 'up' && demandHigh) {
+    decision = 'SELL';
+    confidence = 85;
+    profitPerQuintal = Math.round(marketPrice * 100 * 0.92 - 750);
+    priceIn7Days = Math.round(marketPrice * 1.04);
+    riskScore = 35;
+    bestMarket = 'Chennai Koyambedu';
+    bestTime = 'Today or Tomorrow';
+    reasons.push('📈 Demand is HIGH in urban markets');
+    reasons.push('💰 Price is rising — sell at peak');
+    if (rainRisk) reasons.push('🌧 Rain risk tomorrow — ship today');
+    reasoning = `Demand for ${crop} is currently HIGH and prices are rising (trend: ${trend}). Current ₹${marketPrice}/kg is near seasonal peak. Selling now locks in maximum profit before market correction.`;
+  } else if (rainRisk && isPerishable) {
+    decision = 'DELAY';
+    confidence = 78;
+    profitPerQuintal = Math.round(marketPrice * 100 * 0.88 - 700);
+    priceIn7Days = Math.round(marketPrice * 1.02);
+    riskScore = 55;
+    bestMarket = 'Salem or Coimbatore APMC';
+    bestTime = 'Tomorrow after 6 AM';
+    reasons.push('🌧 Rain expected — transit risk high');
+    reasons.push('🚛 Open trucks risk crop damage');
+    if (hasStorage) reasons.push('✅ Cold storage available as buffer');
+    reasoning = `Rain is forecast which creates high transit risk for perishable ${crop}. Delaying 24 hours allows weather to clear. Use cold storage buffer overnight to maintain quality.`;
+  } else if (price < 20 && hasStorage && !isPerishable) {
+    decision = 'STORE';
+    confidence = 80;
+    profitPerQuintal = Math.round(marketPrice * 100 * 1.14 - 850);
+    priceIn7Days = Math.round(marketPrice * 1.13);
+    riskScore = 28;
+    bestMarket = 'Bangalore APMC';
+    bestTime = 'In 7–10 Days';
+    reasons.push('📉 Current price below seasonal average');
+    reasons.push('📦 Cold storage available — low spoilage risk');
+    reasons.push('📊 Price forecast: +12-15% in 10 days');
+    reasoning = `Current ₹${price}/kg is below the seasonal average for ${crop}. With cold storage available and low spoilage risk, waiting 7-10 days is projected to yield 12-15% higher returns based on demand forecasts.`;
+  } else {
+    decision = 'SELL';
+    confidence = 76;
+    profitPerQuintal = Math.round(marketPrice * 100 * 0.90 - 750);
+    priceIn7Days = Math.round(marketPrice * 1.03);
+    riskScore = 40;
+    bestMarket = 'Chennai Koyambedu';
+    bestTime = 'Within 2 Days';
+    reasons.push('✅ Market conditions are stable');
+    reasons.push('💰 Current price is fair');
+    reasoning = `Market conditions for ${crop} are currently stable at ₹${marketPrice}/kg. Selling within 2 days captures the current favorable rate before the next price cycle.`;
+  }
+
+  return {
+    decision,
+    confidence,
+    profitPerQuintal,
+    riskScore,
+    bestMarket,
+    bestTime,
+    priceIn7Days,
+    spoilageRisk: Math.max(5, 100 - days * 14),
+    reasoning,
+    reasons,
+    actionSteps: decision === 'SELL'
+      ? ['Contact buyers at ' + bestMarket, 'Book transport for tomorrow 5 AM', 'Harvest & pack in grade-A boxes']
+      : decision === 'STORE'
+      ? ['Move to cold storage within 2 hours', 'Monitor price daily on AgriFlow dashboard', 'List on marketplace for advance orders']
+      : ['Wait 24h for weather to clear', 'Book refrigerated transport in advance', 'Check prices again at 6 AM tomorrow']
+  };
+}
+
+function renderAIResult(box, r, crop) {
+  const decClass = r.decision === 'SELL' ? 'decision-sell' : r.decision === 'STORE' ? 'decision-store' : 'decision-delay';
+  const decEmoji = r.decision === 'SELL' ? '💰' : r.decision === 'STORE' ? '📦' : '⏳';
+  box.innerHTML = `
+    <div>
+      <div class="ai-decision ${decClass}">${decEmoji} ${r.decision} ${crop}</div>
+      <div class="ai-result-grid">
+        <div class="ai-metric"><div class="ai-metric-val">${r.confidence}%</div><div class="ai-metric-label">Confidence</div></div>
+        <div class="ai-metric"><div class="ai-metric-val" style="color:${r.profitPerQuintal >= 0 ? '#4dffa0' : '#ff8080'}">₹${r.profitPerQuintal > 0 ? '+' : ''}${r.profitPerQuintal}</div><div class="ai-metric-label">Profit/Quintal</div></div>
+        <div class="ai-metric"><div class="ai-metric-val" style="color:${r.riskScore > 60 ? '#ff8080' : r.riskScore > 35 ? '#ffd56e' : '#4dffa0'}">${r.riskScore}%</div><div class="ai-metric-label">Risk Score</div></div>
+        <div class="ai-metric"><div class="ai-metric-val">₹${r.priceIn7Days}</div><div class="ai-metric-label">Price in 7 Days</div></div>
+        <div class="ai-metric"><div class="ai-metric-val">${r.bestTime}</div><div class="ai-metric-label">Best Time</div></div>
+        <div class="ai-metric"><div class="ai-metric-val" style="font-size:13px">${r.bestMarket.split(' ')[0]}</div><div class="ai-metric-label">Best Market</div></div>
+      </div>
+      <div class="ai-reasoning"><strong>AI Reasoning:</strong> ${r.reasoning}</div>
+      ${r.reasons && r.reasons.length ? `<div style="margin-top:12px;display:flex;flex-direction:column;gap:5px">${r.reasons.map(reason => `<div style="font-size:12px;background:rgba(255,255,255,.07);border-radius:7px;padding:6px 10px;color:rgba(255,255,255,.8)">${reason}</div>`).join('')}</div>` : ''}
+      ${r.actionSteps ? `<div style="margin-top:12px"><div style="font-size:12px;color:rgba(255,255,255,.5);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Action Plan</div><div style="display:flex;flex-direction:column;gap:6px">${r.actionSteps.map((s,i) => `<div style="display:flex;gap:8px;align-items:flex-start;font-size:13px"><span style="background:rgba(255,255,255,.15);border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0">${i+1}</span><span style="color:rgba(255,255,255,.85)">${s}</span></div>`).join('')}</div></div>` : ''}
+    </div>
+  `;
+}
+
+function clearAIResult(id) {
+  const el = document.getElementById(id);
+  if (el) { el.className = 'ai-result'; el.innerHTML = ''; }
+}
+
+// =================== CROP PRICE DATABASE ===================
+const CROP_DATABASE = {
+  // Vegetables
+  'tomato': { ta: 'தக்காளி', category: 'vegetables', markets: { chennai: 30, salem: 28, bangalore: 32, madurai: 27, coimbatore: 29 }, trend: 'up' },
+  'onion': { ta: 'வெங்காயம்', category: 'vegetables', markets: { chennai: 35, salem: 40, bangalore: 38, madurai: 36, coimbatore: 37 }, trend: 'up' },
+  'potato': { ta: 'உருளைக்கிழங்கு', category: 'vegetables', markets: { chennai: 22, salem: 20, bangalore: 24, madurai: 21, coimbatore: 23 }, trend: 'stable' },
+  'cabbage': { ta: 'முட்டைக்கோஸ்', category: 'vegetables', markets: { chennai: 18, salem: 16, bangalore: 20, madurai: 17, coimbatore: 19 }, trend: 'down' },
+  'carrot': { ta: 'கேரட்', category: 'vegetables', markets: { chennai: 45, salem: 42, bangalore: 48, madurai: 44, coimbatore: 46 }, trend: 'stable' },
+  'beans': { ta: 'பீன்ஸ்', category: 'vegetables', markets: { chennai: 55, salem: 52, bangalore: 58, madurai: 53, coimbatore: 56 }, trend: 'up' },
+  'brinjal': { ta: 'கத்தரிக்காய்', category: 'vegetables', markets: { chennai: 32, salem: 30, bangalore: 35, madurai: 31, coimbatore: 33 }, trend: 'stable' },
+  
+  // Fruits
+  'mango': { ta: 'மாம்பழம்', category: 'fruits', markets: { chennai: 85, salem: 80, bangalore: 90, madurai: 82, coimbatore: 87 }, trend: 'up' },
+  'banana': { ta: 'வாழைப்பழம்', category: 'fruits', markets: { chennai: 25, salem: 22, bangalore: 28, madurai: 24, coimbatore: 26 }, trend: 'stable' },
+  'apple': { ta: 'ஆப்பிள்', category: 'fruits', markets: { chennai: 150, salem: 145, bangalore: 155, madurai: 148, coimbatore: 152 }, trend: 'stable' },
+  'orange': { ta: 'ஆரஞ்சு', category: 'fruits', markets: { chennai: 60, salem: 58, bangalore: 65, madurai: 59, coimbatore: 62 }, trend: 'up' },
+  'papaya': { ta: 'பப்பாளி', category: 'fruits', markets: { chennai: 35, salem: 32, bangalore: 38, madurai: 34, coimbatore: 36 }, trend: 'down' },
+  'grapes': { ta: 'திராட்சை', category: 'fruits', markets: { chennai: 80, salem: 75, bangalore: 85, madurai: 78, coimbatore: 82 }, trend: 'stable' },
+  
+  // Grains
+  'rice': { ta: 'அரிசி', category: 'grains', markets: { chennai: 42, salem: 40, bangalore: 45, madurai: 41, coimbatore: 43 }, trend: 'stable' },
+  'wheat': { ta: 'கோதுமை', category: 'grains', markets: { chennai: 35, salem: 33, bangalore: 38, madurai: 34, coimbatore: 36 }, trend: 'up' },
+  'maize': { ta: 'மக்காச்சோளம்', category: 'grains', markets: { chennai: 28, salem: 26, bangalore: 30, madurai: 27, coimbatore: 29 }, trend: 'stable' },
+  'bajra': { ta: 'கம்பு', category: 'grains', markets: { chennai: 32, salem: 30, bangalore: 34, madurai: 31, coimbatore: 33 }, trend: 'stable' },
+  
+  // Spices
+  'turmeric': { ta: 'மஞ்சள்', category: 'spices', markets: { chennai: 180, salem: 175, bangalore: 185, madurai: 178, coimbatore: 182 }, trend: 'up' },
+  'chili': { ta: 'மிளகாய்', category: 'spices', markets: { chennai: 220, salem: 215, bangalore: 225, madurai: 218, coimbatore: 222 }, trend: 'up' },
+  'coriander': { ta: 'கொத்தமல்லி', category: 'spices', markets: { chennai: 95, salem: 92, bangalore: 98, madurai: 94, coimbatore: 96 }, trend: 'stable' },
+  'cumin': { ta: 'சீரகம்', category: 'spices', markets: { chennai: 450, salem: 440, bangalore: 460, madurai: 445, coimbatore: 455 }, trend: 'up' }
+};
+
+// Export demand data
+const EXPORT_DEMAND = {
+  'mango': { countries: ['Dubai', 'Singapore', 'UK'], price: 120, demand: 'HIGH' },
+  'banana': { countries: ['Qatar', 'Kuwait', 'Bahrain'], price: 35, demand: 'MEDIUM' },
+  'turmeric': { countries: ['USA', 'Canada', 'Germany'], price: 250, demand: 'HIGH' },
+  'chili': { countries: ['UAE', 'Saudi Arabia', 'USA'], price: 280, demand: 'VERY HIGH' },
+  'rice': { countries: ['UAE', 'Singapore', 'Malaysia'], price: 55, demand: 'MEDIUM' },
+  'cumin': { countries: ['USA', 'UK', 'Netherlands'], price: 520, demand: 'HIGH' },
+  'apple': { countries: ['Bangladesh', 'Nepal', 'Sri Lanka'], price: 180, demand: 'MEDIUM' }
+};
+
+function getCropPrice(cropName, marketName) {
+  const crop = CROP_DATABASE[cropName.toLowerCase()];
+  if (!crop) return null;
+  const market = marketName.toLowerCase();
+  return { 
+    price: crop.markets[market] || crop.markets.chennai,
+    crop: cropName,
+    market: marketName,
+    tamilName: crop.ta,
+    trend: crop.trend,
+    allMarkets: crop.markets
+  };
+}
+
+function getExportDemand(cropName) {
+  return EXPORT_DEMAND[cropName.toLowerCase()] || null;
+}
+
+function getBestMarket(cropName) {
+  const crop = CROP_DATABASE[cropName.toLowerCase()];
+  if (!crop) return null;
+  let bestMarket = 'chennai';
+  let highestPrice = 0;
+  for (const [market, price] of Object.entries(crop.markets)) {
+    if (price > highestPrice) {
+      highestPrice = price;
+      bestMarket = market;
+    }
+  }
+  return { market: bestMarket, price: highestPrice };
+}
+
+// =================== CHATBOT ===================
+let chatLang = 'en';
+
+function setLang(lang, btn) {
+  chatLang = lang;
+  document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function chatQuick(text) {
+  document.getElementById('chatInput').value = text;
+  sendChat();
+}
+
+async function sendChat() {
+  const input = document.getElementById('chatInput');
+  const msg = input.value.trim();
+  if (!msg) return;
+  addChatMsg('user', msg);
+  input.value = '';
+  
+  const thinking = addChatMsg('bot', '<div class="typing-dots"><span></span><span></span><span></span></div>');
+  
+  const sysPrompt = `You are AgriFlow AI Assistant — an expert agricultural advisor for Indian farmers, especially in Tamil Nadu.
+You specialize in: crop prices, market trends, weather-based logistics, sell/store/delay decisions, pest management, crop rotation, and supply chain optimization.
+${chatLang === 'ta' ? 'Respond in Tamil (தமிழ்) with some English terms for technical words. Be friendly and use simple language.' : 'Respond in clear, simple English. Be concise and farmer-friendly.'}
+Always give specific actionable advice. Keep responses under 100 words. Use emojis naturally.`;
+
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 300,
+        system: sysPrompt,
+        messages: [{ role: 'user', content: msg }]
+      })
+    });
+    const data = await resp.json();
+    const reply = data.content?.[0]?.text || getLocalReply(msg);
+    thinking.querySelector('.chat-bubble').innerHTML = reply;
+  } catch {
+    thinking.querySelector('.chat-bubble').innerHTML = getLocalReply(msg);
+  }
+}
+
+function getLocalReply(msg) {
+  const m = msg.toLowerCase();
+  const isTamil = chatLang === 'ta' || /[\u0B80-\u0BFF]/.test(msg);
+  
+  // Detect crop names from database
+  let detectedCrop = null;
+  for (const [crop, data] of Object.entries(CROP_DATABASE)) {
+    if (m.includes(crop) || m.includes(data.ta)) {
+      detectedCrop = crop;
+      break;
+    }
+  }
+  
+  // Detect market names
+  let detectedMarket = 'chennai';
+  const markets = ['chennai', 'salem', 'bangalore', 'madurai', 'coimbatore'];
+  for (const market of markets) {
+    if (m.includes(market) || m.includes(market.substring(0, 4))) {
+      detectedMarket = market;
+      break;
+    }
+  }
+  
+  // Price queries with real data
+  if ((m.includes('price') || m.includes('விலை')) && detectedCrop) {
+    const priceData = getCropPrice(detectedCrop, detectedMarket);
+    const exportData = getExportDemand(detectedCrop);
+    const bestMarket = getBestMarket(detectedCrop);
+    
+    if (isTamil) {
+      let reply = `💰 இன்று ${detectedMarket === 'chennai' ? 'சென்னை' : detectedMarket} சந்தையில் ${priceData.tamilName} விலை ₹${priceData.price}/kg`;
+      if (bestMarket.market !== detectedMarket) {
+        reply += `<br><br>📍 சிறந்த விலை: ${bestMarket.market} ₹${bestMarket.price}/kg`;
+      }
+      if (exportData) {
+        reply += `<br><br>🌍 Export வாய்ப்பு: ${exportData.countries.join(', ')} - ₹${exportData.price}/kg (${exportData.demand} demand)`;
+      }
+      return reply;
+    } else {
+      let reply = `💰 Today ${detectedMarket.charAt(0).toUpperCase() + detectedMarket.slice(1)} market ${detectedCrop} price is ₹${priceData.price}/kg`;
+      if (priceData.trend === 'up') reply += ' ↗️ (Rising)';
+      else if (priceData.trend === 'down') reply += ' ↘️ (Falling)';
+      if (bestMarket.market !== detectedMarket) {
+        reply += `<br><br>📍 Best price at ${bestMarket.market.toUpperCase()}: ₹${bestMarket.price}/kg`;
+      }
+      if (exportData) {
+        reply += `<br><br>🌍 EXPORT OPPORTUNITY: ${exportData.countries.join(', ')} - ₹${exportData.price}/kg (${exportData.demand} demand!)`;
+      }
+      return reply;
+    }
+  }
+  
+  // Export-specific queries
+  if (m.includes('export') || m.includes('வெளிநாடு') || m.includes('foreign')) {
+    if (detectedCrop) {
+      const exportData = getExportDemand(detectedCrop);
+      if (exportData) {
+        if (isTamil) {
+          return `🌍 ${CROP_DATABASE[detectedCrop].ta} க்கு export வாய்ப்பு உள்ளது!<br><br>📍 நாடுகள்: ${exportData.countries.join(', ')}<br>💰 Export விலை: ₹${exportData.price}/kg<br>📈 Demand: ${exportData.demand}<br><br>உங்கள் product-ஐ export quality-ல் pack செய்யுங்கள். APEDA certification தேவைப்படும்.`;
+        } else {
+          return `🌍 EXPORT OPPORTUNITY for ${detectedCrop}!<br><br>📍 Countries: ${exportData.countries.join(', ')}<br>💰 Export price: ₹${exportData.price}/kg (vs domestic ₹${CROP_DATABASE[detectedCrop].markets.chennai}/kg)<br>📈 Demand: ${exportData.demand}<br><br>✅ Pack in export-grade boxes<br>✅ Get APEDA certification<br>✅ Contact AgriFlow Export Partners`;
+        }
+      } else {
+        return isTamil 
+          ? `${detectedCrop}-க்கு தற்போது export demand குறைவு. Local market-ல் விற்க பரிந்துரைக்கிறோம்.` 
+          : `Currently low export demand for ${detectedCrop}. We recommend selling in local markets for better returns.`;
+      }
+    } else {
+      return isTamil
+        ? `🌍 Export அதிக demand உள்ள பயிர்கள்: மாம்பழம், மஞ்சள், மிளகாய், சீரகம். எந்த பயிருக்கு தகவல் வேண்டும்?`
+        : `🌍 Crops with HIGH export demand: Mango, Turmeric, Chili, Cumin, Rice. Which crop info do you need?`;
+    }
+  }
+  
+  // All prices
+  if (m.includes('all price') || m.includes('எல்லா விலை') || m.includes('today price')) {
+    if (isTamil) {
+      return `💰 இன்றைய சந்தை விலைகள்:<br><br>🥬 காய்கறிகள்:<br>தக்காளி ₹30, வெங்காயம் ₹35, உருளை ₹22<br><br>🍎 பழங்கள்:<br>மாம்பழம் ₹85, வாழை ₹25, ஆப்பிள் ₹150<br><br>🌾 தானியங்கள்:<br>அரிசி ₹42, கோதுமை ₹35<br><br>🌶 மசாலா:<br>மஞ்சள் ₹180, மிளகாய் ₹220`;
+    } else {
+      return `💰 Today's Market Prices:<br><br>🥬 Vegetables:<br>Tomato ₹30 ↑ | Onion ₹35 ↑ | Potato ₹22<br><br>🍎 Fruits:<br>Mango ₹85 ↑ | Banana ₹25 | Apple ₹150<br><br>🌾 Grains:<br>Rice ₹42 | Wheat ₹35 ↑<br><br>🌶 Spices:<br>Turmeric ₹180 ↑ | Chili ₹220 ↑`;
+    }
+  }
+  
+  // Sell/Store decision
+  if ((m.includes('sell') || m.includes('விற்க') || m.includes('store')) && detectedCrop) {
+    const priceData = getCropPrice(detectedCrop, detectedMarket);
+    const bestMarket = getBestMarket(detectedCrop);
+    const spoilageRisk = ['tomato', 'banana', 'papaya', 'cabbage'].includes(detectedCrop) ? 'HIGH' : 'LOW';
+    
+    if (isTamil) {
+      if (spoilageRisk === 'HIGH' || priceData.trend === 'up') {
+        return `🧠 AI பரிந்துரை: ${priceData.tamilName} இப்போதே விற்கவும்!<br><br>✅ ${bestMarket.market}-ல் ₹${bestMarket.price}/kg கிடைக்கும்<br>⚠️ Spoilage risk: ${spoilageRisk}<br>📈 Trend: ${priceData.trend === 'up' ? 'விலை ஏறுகிறது' : 'விலை நிலையானது'}<br><br>இன்றே transport book செய்யுங்கள்!`;
+      } else {
+        return `📦 AI பரிந்துரை: 5-7 நாட்கள் store செய்யுங்கள்<br><br>Current price: ₹${priceData.price}/kg<br>Expected price: ₹${priceData.price + 5}/kg (7 days)<br>🧊 Cold storage பயன்படுத்தவும்`;
+      }
+    } else {
+      if (spoilageRisk === 'HIGH' || priceData.trend === 'up') {
+        return `🧠 AI RECOMMENDATION: SELL ${detectedCrop.toUpperCase()} NOW!<br><br>✅ Best market: ${bestMarket.market.toUpperCase()} at ₹${bestMarket.price}/kg<br>⚠️ Spoilage risk: ${spoilageRisk}<br>📈 Price trend: ${priceData.trend.toUpperCase()}<br><br>Book transport today for maximum profit!`;
+      } else {
+        return `📦 AI RECOMMENDATION: STORE for 5-7 days<br><br>Current price: ₹${priceData.price}/kg<br>Expected price: ₹${priceData.price + 5}/kg (after 7 days)<br>🧊 Use cold storage to maintain quality`;
+      }
+    }
+  }
+  
+  // Weather queries
+  if (m.includes('rain') || m.includes('weather') || m.includes('வானிலை') || m.includes('மழை')) {
+    if (isTamil) {
+      return '🌧 நாளை மழை வாய்ப்பு 70%. திறந்த truck-ல் transport தவிர்க்கவும். தக்காளி, வாழை போன்றவற்றை cold storage-ல் வையுங்கள். Refrigerated truck முன்பதிவு செய்யுங்கள்.';
+    } else {
+      return '🌧 Rain expected tomorrow (70% probability). Delay all open-truck shipments by 6-8 hours. Use cold storage for tomato, banana, leafy vegetables. Book refrigerated trucks in advance.';
+    }
+  }
+  
+  // Risk alerts
+  if (m.includes('risk') || m.includes('ரிஸ்க்') || m.includes('danger')) {
+    if (isTamil) {
+      return '🚨 Risk Alert:<br><br>⚠️ தக்காளி oversupply - விலை குறையும்<br>🌧 மழை risk - transport தாமதப்படுத்துங்கள்<br>📦 Cold storage 85% full<br>🧊 அழுகும் risk: HIGH (வாழை, பப்பாளி)';
+    } else {
+      return '🚨 Risk Alerts:<br><br>⚠️ Tomato oversupply detected - price may drop<br>🌧 Rain risk - delay transport<br>📦 Cold storage 85% full<br>🧊 Spoilage risk HIGH: banana, papaya';
+    }
+  }
+  
+  // Categories query
+  if (m.includes('vegetable') || m.includes('காய்கறி')) {
+    return isTamil 
+      ? '🥬 காய்கறிகள்: தக்காளி, வெங்காயம், உருளை, முட்டைக்கோஸ், கேரட், பீன்ஸ், கத்தரிக்காய். எதைப் பற்றி தெரிந்து கொள்ள விரும்புகிறீர்கள்?'
+      : '🥬 Vegetables available: Tomato, Onion, Potato, Cabbage, Carrot, Beans, Brinjal. Which one do you want info about?';
+  }
+  
+  if (m.includes('fruit') || m.includes('பழம்')) {
+    return isTamil
+      ? '🍎 பழங்கள்: மாம்பழம், வாழை, ஆப்பிள், ஆரஞ்சு, பப்பாளி, திராட்சை. எதைப் பற்றி தெரிந்து கொள்ள விரும்புகிறீர்கள்?'
+      : '🍎 Fruits available: Mango, Banana, Apple, Orange, Papaya, Grapes. Which one do you want info about?';
+  }
+  
+  if (m.includes('grain') || m.includes('தானியம்')) {
+    return isTamil
+      ? '🌾 தானியங்கள்: அரிசி, கோதுமை, மக்காச்சோளம், கம்பு. எதைப் பற்றி தெரிந்து கொள்ள விரும்புகிறீர்கள்?'
+      : '🌾 Grains available: Rice, Wheat, Maize, Bajra. Which one do you want info about?';
+  }
+  
+  if (m.includes('spice') || m.includes('மசாலா')) {
+    return isTamil
+      ? '🌶 மசாலாக்கள்: மஞ்சள், மிளகாய், கொத்தமல்லி, சீரகம். எதைப் பற்றி தெரிந்து கொள்ள விரும்புகிறீர்கள்?'
+      : '🌶 Spices available: Turmeric, Chili, Coriander, Cumin. Which one do you want info about?';
+  }
+  
+  // Default helpful response
+  if (isTamil) {
+    return '🌾 நான் உங்களுக்கு உதவ முடியும்:<br><br>💰 பயிர் விலைகள்<br>📈 சந்தை தகவல்<br>🌍 Export வாய்ப்புகள்<br>🧠 விற்க/சேமிக்க ஆலோசனை<br>🌧 வானிலை அறிவிப்புகள்<br>🚨 Risk alerts<br><br>எந்த பயிர் அல்லது சந்தையைப் பற்றி தெரிந்து கொள்ள விரும்புகிறீர்கள்?';
+  } else {
+    return '🌾 I can help you with:<br><br>💰 Crop prices (all markets)<br>📈 Demand analysis<br>🌍 Export opportunities<br>🧠 Sell/Store decisions<br>🌧 Weather advisories<br>🚨 Risk alerts<br><br>Ask me about any crop: vegetables, fruits, grains, or spices!';
+  }
+}
+
+function addChatMsg(type, text) {
+  const container = document.getElementById('chatMsgs');
+  const div = document.createElement('div');
+  div.className = `chat-msg ${type}`;
+  div.innerHTML = type === 'bot'
+    ? `<div class="chat-avatar-wrap chat-avatar-bot">🤖</div><div class="chat-bubble chat-bubble-bot">${text}</div>`
+    : `<div class="chat-avatar-wrap chat-avatar-user">MK</div><div class="chat-bubble chat-bubble-user">${text}</div>`;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+  return div;
+}
+
+// Voice simulation phrases
+const VOICE_SAMPLES_EN = [
+  'tomato price in Chennai',
+  'should I sell mango now',
+  'mango price in Salem',
+  'rain forecast tomorrow',
+  'best market for onion',
+  'tomato price today'
+];
+const VOICE_SAMPLES_TA = [
+  'சென்னை தக்காளி விலை',
+  'மாம்பழம் விற்கலாமா',
+  'வெங்காயம் விலை சேலம்',
+  'நாளை மழை வருமா',
+  'தக்காளி சிறந்த சந்தை'
+];
+
+let isRecording = false;
+function toggleVoice() {
+  const btn = document.getElementById('voiceMic');
+  const input = document.getElementById('chatInput');
+  if (isRecording) return; // prevent double-click
+
+  isRecording = true;
+  btn.textContent = '⏹';
+  btn.style.background = '#e85c30';
+  btn.style.color = '#fff';
+  btn.title = 'Listening…';
+
+  // Show listening indicator in input
+  input.value = '🎤 Listening…';
+  input.disabled = true;
+
+  // Try real speech recognition if available
+  if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const r = new SR();
+    r.lang = chatLang === 'ta' ? 'ta-IN' : 'en-IN';
+    r.interimResults = false;
+    r.onresult = e => {
+      input.disabled = false;
+      input.value = e.results[0][0].transcript;
+      resetVoiceBtn(btn);
+    };
+    r.onerror = () => simulateVoice(btn, input);
+    r.onend = () => { if (isRecording) simulateVoice(btn, input); };
+    r.start();
+  } else {
+    // Pure simulation
+    setTimeout(() => simulateVoice(btn, input), 1800);
+  }
+}
+
+function simulateVoice(btn, input) {
+  const samples = chatLang === 'ta' ? VOICE_SAMPLES_TA : VOICE_SAMPLES_EN;
+  const phrase = samples[Math.floor(Math.random() * samples.length)];
+  input.disabled = false;
+  input.value = phrase;
+  resetVoiceBtn(btn);
+  showToast('🎤 Heard: "' + phrase + '"', 'blue');
+}
+
+function resetVoiceBtn(btn) {
+  isRecording = false;
+  btn.textContent = '🎤';
+  btn.style.background = '';
+  btn.style.color = '';
+  btn.title = 'Voice Input';
+}
+
+// =================== TOAST ===================
+function showToast(msg, type = 'green') {
+  const container = document.getElementById('toast-container');
+  const icons = { green: '✅', amber: '⚠️', red: '🚨', blue: 'ℹ️' };
+  const colors = { green: '#d1fae5', amber: '#fef3c7', red: '#fee2e2', blue: '#dbeafe' };
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.style.borderLeft = `3px solid ${type === 'green' ? '#10b981' : type === 'amber' ? '#f59e0b' : type === 'red' ? '#ef4444' : '#3b82f6'}`;
+  toast.style.background = colors[type] || colors.green;
+  toast.innerHTML = `<span class="toast-icon">${icons[type]||'✅'}</span><span style="flex:1;font-size:13px">${msg}</span><span class="toast-close" onclick="this.parentElement.remove()">×</span>`;
+  container.appendChild(toast);
+  setTimeout(() => toast.remove(), 5000);
+}
+
+// =================== MARKET DATA ===================
+const marketData = {
+  tomato:  { chennai: 30,  salem: 28,  bangalore: 32,  madurai: 27,  coimbatore: 29  },
+  onion:   { chennai: 35,  salem: 40,  bangalore: 38,  madurai: 36,  coimbatore: 37  },
+  mango:   { chennai: 85,  salem: 80,  bangalore: 90,  madurai: 82,  coimbatore: 87  },
+  potato:  { chennai: 22,  salem: 20,  bangalore: 24,  madurai: 21,  coimbatore: 23  },
+  banana:  { chennai: 25,  salem: 22,  bangalore: 28,  madurai: 24,  coimbatore: 26  },
+  rice:    { chennai: 42,  salem: 40,  bangalore: 45,  madurai: 41,  coimbatore: 43  },
+  chili:   { chennai: 220, salem: 215, bangalore: 225, madurai: 218, coimbatore: 222 },
+  turmeric:{ chennai: 180, salem: 175, bangalore: 185, madurai: 178, coimbatore: 182 }
+};
+
+// =================== SMART ALERTS ===================
+function scheduleNotifications() {
+  const alerts = [
+    { delay: 4000,  msg: '📈 Tomato price increased to ₹' + (marketData.tomato.chennai + 3) + '/kg at Chennai Koyambedu! Sell now.', type: 'green' },
+    { delay: 9000,  msg: '🌧 Rain alert: Delay tomorrow\'s open-truck shipments after 4 PM.', type: 'amber' },
+    { delay: 15000, msg: '🚨 Onion price rising fast at Salem — ₹' + marketData.onion.salem + '/kg! Check market.', type: 'green' },
+    { delay: 21000, msg: '📦 Cold storage 85% full — move excess stock to Madurai facility.', type: 'blue' },
+    { delay: 28000, msg: '🥭 Mango export demand HIGH — Dubai buyers offering ₹120/kg. Export now!', type: 'green' },
+    { delay: 36000, msg: '⚠️ Tomato oversupply detected in Tiruppur. Price may drop — sell before noon.', type: 'red' },
+  ];
+  alerts.forEach(({ delay, msg, type }) => {
+    setTimeout(() => showToast(msg, type), delay);
+  });
+
+  // Recurring price alert every 90s
+  setTimeout(() => {
+    setInterval(() => {
+      const crops = Object.keys(marketData);
+      const crop = crops[Math.floor(Math.random() * crops.length)];
+      const base = marketData[crop].chennai;
+      const change = Math.random() > 0.5 ? 1 : -1;
+      const newPrice = base + (Math.floor(Math.random() * 4) + 1) * change;
+      const dir = change > 0 ? '📈 increased' : '📉 decreased';
+      const type = change > 0 ? 'green' : 'red';
+      showToast(`${dir}: ${crop.charAt(0).toUpperCase()+crop.slice(1)} → ₹${newPrice}/kg at Chennai`, type);
+    }, 90000);
+  }, 45000);
+}
+
+// Global search
+document.getElementById('globalSearch').addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    const v = e.target.value.toLowerCase();
+    if (v.includes('market') || v.includes('price')) showPage('market');
+    else if (v.includes('track') || v.includes('ship')) showPage('tracking');
+    else if (v.includes('chat') || v.includes('ask')) showPage('chatbot');
+    else if (v.includes('risk')) showPage('risk');
+    else if (v.includes('weather')) showPage('weather');
+    else if (v.includes('logistic') || v.includes('truck')) showPage('logistics');
+    else if (v.includes('ai') || v.includes('decision')) showPage('ai-engine');
+    else showToast('Searching for: ' + e.target.value, 'blue');
+    e.target.value = '';
+  }
+});
+</script>
+</body>
+</html>
